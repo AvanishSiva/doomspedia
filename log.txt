@@ -1,0 +1,5 @@
+Nomic-embed-model intial embedding count 768
+Code for it :
+    curl -s http://localhost:11434/api/embed \
+  -d '{"model": "nomic-embed-text", "input": ["hello"]}' \
+  | python3 -c "import json,sys; print(len(json.load(sys.stdin)['embeddings'][0]))"
