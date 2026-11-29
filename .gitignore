@@ -2,3 +2,5 @@
 *pyc
 /mentor
 settings.json
+data/cache/
+data/raw/

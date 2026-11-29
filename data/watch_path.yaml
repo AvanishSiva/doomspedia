@@ -1,0 +1,118 @@
+
+
+# ===========================================================================
+# FILMS AND SERIES (33), by release date
+# ===========================================================================
+
+# --- The original X-Men trilogy: Doomsday brings back Stewart, McKellen, Marsden,
+#     Romijn, Cumming and Grammer from these films ---
+- { title: "X-Men (film)",               source: wikipedia, type: film,   release_date: 2000-07-14 }
+- { title: "X2 (film)",                  source: wikipedia, type: film,   release_date: 2003-05-02 }
+- { title: "X-Men: The Last Stand",      source: wikipedia, type: film,   release_date: 2006-05-26 }
+
+# --- MCU foundations: Steve and Peggy, the Avengers, the Infinity Saga ---
+- { title: "Captain America: The First Avenger", source: fandom, type: film, release_date: 2011-07-22 }
+- { title: "The Avengers",               source: fandom,    type: film,   release_date: 2012-05-04 }
+- { title: "X-Men: Days of Future Past", source: wikipedia, type: film,   release_date: 2014-05-23 }  # old + young X-Men, timelines
+- { title: "Deadpool (film)",            source: wikipedia, type: film,   release_date: 2016-02-12 }
+- { title: "Captain America: Civil War", source: fandom,    type: film,   release_date: 2016-05-06 }
+- { title: "Doctor Strange (film)",      source: fandom,    type: film,   release_date: 2016-11-04 }
+- { title: "Logan (film)",               source: wikipedia, type: film,   release_date: 2017-03-03 }  # Professor X and Wolverine's end
+- { title: "Black Panther (film)",       source: fandom,    type: film,   release_date: 2018-02-16 }
+- { title: "Avengers: Infinity War",     source: fandom,    type: film,   release_date: 2018-04-27 }
+- { title: "Deadpool 2",                 source: wikipedia, type: film,   release_date: 2018-05-18 }
+- { title: "Avengers: Endgame",          source: fandom,    type: film,   release_date: 2019-04-26 }
+
+# --- Multiverse Saga ---
+- { title: "The Falcon and The Winter Soldier", source: fandom, type: series, release_date: 2021-03-19 }
+- { title: "Loki (TV series)",           source: fandom,    type: series, release_date: 2021-06-09 }  # S2 = 2023-10-05, same page, see ticket #2
+- { title: "Black Widow (film)",         source: fandom,    type: film,   release_date: 2021-07-09 }
+- { title: "What If...?",                source: fandom,    type: series, release_date: 2021-08-11 }  # multiverse variants
+- { title: "Shang-Chi and the Legend of the Ten Rings", source: fandom, type: film, release_date: 2021-09-03 }
+- { title: "Hawkeye (TV series)",        source: fandom,    type: series, release_date: 2021-11-24 }
+- { title: "Spider-Man: No Way Home",    source: fandom,    type: film,   release_date: 2021-12-17 }
+- { title: "Doctor Strange in the Multiverse of Madness", source: fandom, type: film, release_date: 2022-05-06 }  # incursions, Professor X (838)
+- { title: "Ms. Marvel (TV series)",     source: fandom,    type: series, release_date: 2022-06-08 }  # first "mutant" in the MCU
+- { title: "Black Panther: Wakanda Forever", source: fandom, type: film,  release_date: 2022-11-11 }
+- { title: "Ant-Man and the Wasp: Quantumania", source: fandom, type: film, release_date: 2023-02-17 }
+- { title: "The Marvels",                source: fandom,    type: film,   release_date: 2023-11-10 }  # ends with Beast
+- { title: "X-Men '97",                   source: wikipedia, type: series, release_date: 2024-03-20 }
+- { title: "Deadpool & Wolverine",       source: fandom,    type: film,   release_date: 2024-07-26 }  # the Void, Fox heroes, Gambit
+- { title: "Captain America: Brave New World", source: fandom, type: film, release_date: 2025-02-14 }
+- { title: "Thunderbolts*",              source: fandom,    type: film,   release_date: 2025-05-02 }  # Sentry, the New Avengers
+- { title: "The Fantastic Four: First Steps", source: fandom, type: film, release_date: 2025-07-25 }  # Earth-828, Doom tease
+- { title: "Spider-Man: Brand New Day",  source: fandom,    type: film,   release_date: 2026-07-31 }
+- { title: "Avengers: Doomsday",         source: fandom,    type: film,   release_date: 2026-12-18 }  # the target
+
+# ===========================================================================
+# CHARACTERS (39), all on the MCU wiki
+# ===========================================================================
+
+# --- The villain ---
+- { title: "Doctor Doom",       source: fandom, type: character }   # Victor von Doom
+
+# --- Avengers and allies ---
+- { title: "Steve Rogers",      source: fandom, type: character }   # huge page (~440 KB)
+- { title: "Peggy Carter",      source: fandom, type: character }
+- { title: "Thor",              source: fandom, type: character }   # huge page (~380 KB)
+- { title: "Hulk",              source: fandom, type: character }   # Bruce Banner
+- { title: "Ant-Man",           source: fandom, type: character }   # Scott Lang
+- { title: "Cassie Lang",       source: fandom, type: character }
+- { title: "Captain America",   source: fandom, type: character }   # Sam Wilson
+- { title: "Falcon",            source: fandom, type: character }   # Joaquín Torres
+- { title: "Winter Soldier",    source: fandom, type: character }   # Bucky Barnes
+- { title: "Doctor Strange",    source: fandom, type: character }
+- { title: "America Chavez",    source: fandom, type: character }
+- { title: "God Loki",          source: fandom, type: character }   # the Loki from the series
+- { title: "Shang-Chi",         source: fandom, type: character }
+- { title: "Kate Bishop",       source: fandom, type: character }
+- { title: "Ms. Marvel",        source: fandom, type: character }   # Kamala Khan
+
+# --- Wakanda and Talokan ---
+- { title: "Black Panther",     source: fandom, type: character }   # Shuri
+- { title: "M'Baku",            source: fandom, type: character }
+- { title: "Namor",             source: fandom, type: character }
+
+# --- Thunderbolts / New Avengers ---
+- { title: "Black Widow",       source: fandom, type: character }   # Yelena Belova
+- { title: "Red Guardian",      source: fandom, type: character }
+- { title: "U.S. Agent",        source: fandom, type: character }
+- { title: "Ghost",             source: fandom, type: character }
+- { title: "Sentry",            source: fandom, type: character }   # Bob Reynolds
+
+# --- Fantastic Four ---
+- { title: "Mister Fantastic",  source: fandom, type: character }   # Reed Richards
+- { title: "Invisible Woman",   source: fandom, type: character }   # Sue Storm
+- { title: "Human Torch",       source: fandom, type: character }   # Johnny Storm
+- { title: "Thing",             source: fandom, type: character }   # Ben Grimm
+
+# --- X-Men and mutants (MCU wiki pages are small stubs; the Wikipedia films carry the lore) ---
+- { title: "Professor X",       source: fandom, type: character }
+- { title: "Magneto",           source: fandom, type: character }
+- { title: "Cyclops",           source: fandom, type: character }
+- { title: "Beast",             source: fandom, type: character }
+- { title: "Nightcrawler",      source: fandom, type: character }
+- { title: "Mystique",          source: fandom, type: character }
+- { title: "Gambit",            source: fandom, type: character }
+- { title: "Wolverine",         source: fandom, type: character }
+- { title: "Deadpool",          source: fandom, type: character }
+
+# --- Multiverse villains (the saga Doom inherits) ---
+- { title: "He Who Remains",    source: fandom, type: character }
+- { title: "Kang the Conqueror", source: fandom, type: character }
+
+# ===========================================================================
+# CONCEPTS (12)
+# ===========================================================================
+- { title: "Avengers",                source: fandom, type: concept }   # the team, ~210 KB
+- { title: "New Avengers",            source: fandom, type: concept }   # the Thunderbolts after the rename
+- { title: "Fantastic Four",          source: fandom, type: concept }
+- { title: "X-Men",                   source: fandom, type: concept }   # small stub
+- { title: "Mutants",                 source: fandom, type: concept }
+- { title: "Infinity Stones",         source: fandom, type: concept }
+- { title: "Multiverse",              source: fandom, type: concept }
+- { title: "Sacred Timeline",         source: fandom, type: concept }
+- { title: "Time Variance Authority", source: fandom, type: concept }
+- { title: "Incursion",               source: fandom, type: concept }
+- { title: "Earth-828",               source: fandom, type: concept }   # Fantastic Four's universe
+- { title: "Earth-10005",             source: fandom, type: concept }   # the Fox X-Men universe
