@@ -1,6 +1,7 @@
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, VectorParams, PayloadSchemaType
-import os, sys
+from qdrant_client.models import Distance, VectorParams, PayloadSchemaType, PointStruct
+import os, sys, json, time, httpx
+from pathlib import Path
 
 COLLECTION = "doomspedia"
 VECTOR_SIZE = 768 
@@ -10,6 +11,11 @@ PAYLOAD_INDEXES = {
     "page_type": PayloadSchemaType.KEYWORD,
     "page_title": PayloadSchemaType.KEYWORD,
 }
+
+CHUNKS_PATH = Path(__file__).resolve().parent.parent / "data" / "processed" / "chunks.jsonl"
+BATCH_SIZE = 32
+EMBED_MODEL = "nomic-embed-text"
+DOC_PREFIX = "search_document: "
 
 def get_client():
     return QdrantClient(os.environ.get("QDRANT_URL", "http://localhost:6333"))
@@ -43,9 +49,66 @@ def ensure_payload_indexes(client: QdrantClient) -> None:
             client.create_payload_index(COLLECTION, field, schema)
             print(f"Created index on '{field}' ({schema.value})")
 
+def load_chunks(path: Path):
+    chunks =[]
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            chunks.append(json.loads(line))
+
+    return chunks
+
+def with_prefix(text: str) -> str:
+    return DOC_PREFIX + text
+
+def to_point(chunk: dict, vector: list[float]) -> dict:
+    point_id = chunk["chunk_id"]
+    payload = {
+        k :v for k, v in chunk.items() if k not in ["chunk_id", "embed_text"]
+    }
+    return PointStruct(id=point_id, vector=vector, payload=payload)
+
+
+
+def embed_batch(ollama: httpx.Client, batch: list) -> list:
+    response = ollama.post("/api/embed", json={"model": EMBED_MODEL, "input": batch})
+    response.raise_for_status()
+    embeddings = response.json()["embeddings"]
+    if len(embeddings) != len(batch):
+        sys.exit(f"Asked for {len(batch)} embeddings, got {len(embeddings)}")
+    bad = [len(v) for v in embeddings if len(v) != VECTOR_SIZE]
+    if bad:
+        sys.exit(f"Found {len(bad)} embeddings with wrong size: {bad}")
+
+    return embeddings
+
+def embed_and_upsert(client: QdrantClient) -> None:
+    chunks = load_chunks(CHUNKS_PATH)
+    total = len(chunks)
+    print(f"Loaded {total} chunks from '{CHUNKS_PATH}'")
+
+    ollama_url = os.environ.get("OLLAMA_URL", "http://localhost:11434")
+    start = time.perf_counter()
+
+    with httpx.Client(base_url = ollama_url, timeout=300) as ollama:
+        for i in range(0, total, BATCH_SIZE):
+            batch = chunks[i:i+BATCH_SIZE]
+            vectors = embed_batch(ollama, [with_prefix(c["embed_text"]) for c in batch])
+            points = [to_point(c,v) for c,v in zip(batch, vectors)]
+            client.upsert(COLLECTION, points)
+
+            done = i + len(batch)
+            elapsed = time.perf_counter() - start
+            print(f"[{done}/{total}] {elapsed:.1f}s ({done / elapsed:.1f} chunks/s)")
+        elapsed = time.perf_counter() - start
+    stored = client.count(COLLECTION, exact=True).count
+    print(f"Done: {total} chunks in {elapsed:.1f}s. Collection now holds {stored} points.")
+    if stored != total:
+        print(f"Warning: expected {total} points, found {stored}. Duplicate chunk_ids?")
+
 
 
 if __name__ == "__main__":
     client = get_client()
     ensure_collection(client)
     ensure_payload_indexes(client)
+    embed_and_upsert(client)
