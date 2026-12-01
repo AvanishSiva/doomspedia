@@ -1,6 +1,7 @@
 
 import argparse, json
 from pathlib import Path
+from collections import defaultdict
 
 from search import search
 
@@ -16,6 +17,25 @@ def first_hit_rank(expected: set, retrieved: list[str]) -> int | None:
         if page_title in expected:
             return rank
     return None
+
+def score(rank: list[int | None]) -> tuple[float, float]:
+    n = len(rank)
+    hits = sum(1 for r in rank if r is not None)
+    mrr = sum(1 / r for r in rank if r is not None) / n
+    return hits / n, mrr
+
+
+def print_breakdown(title: str, results, key) -> None:
+    groups = defaultdict(list)
+    for q, rank, _ in results:
+        groups[key(q)].append(rank)
+
+    print(f"\n=== By {title} ===")
+    print(f"{title:<15} {'n':>3} {'hit@' + str(K):>7} {'MRR':>6}")
+    for name in sorted(groups, key=str):
+        hit, mrr = score(groups[name])
+        print(f"{str(name):<15} {len(groups[name]):>3} {hit:>7.1%} {mrr:>6.3f}")
+
 
 def main():
     parser = argparse.ArgumentParser(description="Score retrieval: ")
@@ -33,6 +53,20 @@ def main():
         results.append((q, rank, retrieved))
         print(f"[{i}/{len(questions)}] {q['id']} {'hit @' + str(rank) if rank else 'MISS'}")
 
+    overall_hits, overall_mrr = score([r for _, r, _ in results])
+    print(f"\n=== Overall ({len(results)} questions) ===")
+    print(f"hit@{K}: {overall_hits:.1%}   MRR@{K}: {overall_mrr:.3f}")
+
+
+    print_breakdown("category", results, key=lambda q: q["category"])
+    print_breakdown("typo", results, key=lambda q: q.get("typo", False))
+
+    misses = [(q, retrieved) for q, rank, retrieved in results if rank is None]
+    print(f"\n=== Misses ({len(misses)}) ===")
+    for q, retrieved in misses:
+        print(f"{q['id']} [{q['category']}] {q['question']}")
+        print(f"   expected: {q['expected_pages']}")
+        print(f"   got:      {retrieved}")
 
 
 if __name__ == "__main__":
