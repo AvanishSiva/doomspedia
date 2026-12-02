@@ -2,6 +2,7 @@
 import argparse, json
 from pathlib import Path
 from collections import defaultdict
+import statistics, time
 
 from search import search
 
@@ -40,18 +41,30 @@ def print_breakdown(title: str, results, key) -> None:
 def main():
     parser = argparse.ArgumentParser(description="Score retrieval: ")
     parser.add_argument("--file", type=Path, default=GOLDEN)
+    parser.add_argument("--mode", choices=["dense", "hybrid"], default= "dense", help="search mode: dense or sparse (default: dense)")
+    parser.add_argument("--k", type=int, default=5)
+
     args = parser.parse_args()
 
     questions = load_questions(args.file)
     results = []
 
+    K = args.k
+    latencies = []
+
     for i, q in enumerate(questions, start=1):
+        t0 = time.perf_counter()
+
         question = q["question"]
-        hits = search(question, limit=K)
+        hits = search(question, limit=K, mode=args.mode)
         retrieved = [h.payload.get("page_title", "?") for h in hits]
         rank = first_hit_rank(set(q["expected_pages"]), retrieved)
         results.append((q, rank, retrieved))
         print(f"[{i}/{len(questions)}] {q['id']} {'hit @' + str(rank) if rank else 'MISS'}")
+
+        latencies.append(time.perf_counter() - t0)
+
+    print(f"p50 latency: {statistics.median(latencies) * 1000:.0f} ms")
 
     overall_hits, overall_mrr = score([r for _, r, _ in results])
     print(f"\n=== Overall ({len(results)} questions) ===")

@@ -1,0 +1,60 @@
+[1/30] q001 hit @1
+[2/30] q002 hit @1
+[3/30] q003 hit @3
+[4/30] q004 hit @1
+[5/30] q005 hit @2
+[6/30] q006 hit @2
+[7/30] q007 hit @1
+[8/30] q008 hit @2
+[9/30] q009 hit @2
+[10/30] q010 hit @1
+[11/30] q011 hit @4
+[12/30] q012 hit @1
+[13/30] q013 hit @1
+[14/30] q014 hit @2
+[15/30] q015 hit @1
+[16/30] q016 hit @1
+[17/30] q017 hit @4
+[18/30] q018 hit @1
+[19/30] q019 hit @2
+[20/30] q020 hit @1
+[21/30] q021 hit @1
+[22/30] q022 hit @1
+[23/30] q023 hit @3
+[24/30] q024 hit @1
+[25/30] q025 hit @2
+[26/30] q026 hit @1
+[27/30] q027 hit @1
+[28/30] q028 MISS
+[29/30] q029 MISS
+[30/30] q030 MISS
+p50 latency: 54 ms
+
+=== Overall (30 questions) ===
+hit@5: 90.0%   MRR@5: 0.689
+
+=== By category ===
+category          n   hit@5    MRR
+event             6  100.0%  0.708
+fact              4  100.0%  0.708
+multi_page        4  100.0%  1.000
+paraphrase        3    0.0%  0.000
+relationship      3  100.0%  0.667
+timeline          5  100.0%  0.750
+xmen              5  100.0%  0.767
+
+=== By typo ===
+typo              n   hit@5    MRR
+False            25   92.0%  0.687
+True              5   80.0%  0.700
+
+=== Misses (3) ===
+q028 [paraphrase] Which wizard made a deal with the purple guy to save the man in the iron suit?
+   expected: ['Doctor Strange', 'Avengers: Infinity War']
+   got:      ['Multiverse', 'Kate Bishop', 'Avengers', 'Avengers', 'Infinity Stones']
+q029 [paraphrase] Who's the big green guy who brought everyone back after the snap?
+   expected: ['Hulk', 'Avengers: Endgame']
+   got:      ['Ant-Man', 'Falcon', 'Captain America', 'Avengers', 'Steve Rogers']
+q030 [paraphrase] who's the guy in the metal mask the new avengers movie is named after
+   expected: ['Doctor Doom', 'Avengers: Doomsday']
+   got:      ['New Avengers', 'Winter Soldier', 'Avengers: Endgame', 'The Avengers', 'Avengers']
