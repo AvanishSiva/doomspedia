@@ -9,6 +9,9 @@ from load_v2 import BM25_MODEL, COLLECTION_V2, DENSE, SPARSE
 from fastembed import SparseTextEmbedding
 from fastembed.rerank.cross_encoder import TextCrossEncoder
 
+from collections import Counter
+MAX_PER_SECTION = 2
+
 QUERY_PREFIX = "search_query: "
 TOP_K = 5
 PREFETCH_K = 20 
@@ -86,27 +89,30 @@ def search(question: str, before: int | None = None, limit: int = TOP_K, mode: s
         return search_hybrid(question, before, limit)
     if mode == "rerank":
         return search_rerank(question, before, limit)
+    if mode == "rerank_div":
+        return search_rerank(question, before, limit, diverse=True)
     else:
         return search_dense(question, before, limit)
 
 def rerank_text(payload: dict) -> str:
     return payload.get("text", "").strip()
 
-def search_rerank(question: str, before: int | None = None, limit: int = TOP_K) -> list:
+def search_rerank(question: str, before: int | None = None, limit: int = TOP_K, diverse: bool = False) -> list:
     candidates = search_dense(question, before, limit=max(RERANK_CANDIDATES, limit))
     if not candidates:
         return []
 
     scores = list(rerank_model().rerank(question, [rerank_text(h.payload) for h in candidates]))
     ranked = sorted(zip(candidates, scores), key=lambda pair: pair[1], reverse=True)
-    return [hit.model_copy(update={"score": score}) for hit, score in ranked[:limit]]
+    top = diversify(ranked, limit) if diverse else ranked[:limit]
+    return [hit.model_copy(update={"score": score}) for hit, score in top]
     
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Search Doomespedia: ")
     parser.add_argument("question", help="Question to ask the model")
     parser.add_argument("--before", type=int, metavar="N", help="only chunks with release_order <= N")
-    parser.add_argument("--mode", choices=["dense", "hybrid", "rerank"], default= "dense", help="search mode: dense or sparse (default: dense)")
+    parser.add_argument("--mode", choices=["dense", "hybrid", "rerank", "rerank_div"], default= "dense", help="search mode: dense or sparse (default: dense)")
     args = parser.parse_args()
 
     hits = search(args.question, args.before, mode=args.mode)
@@ -119,7 +125,20 @@ def main() -> None:
         print(f"{rank}. {hit.score:.3f}  {p.get('text', '?')}")
         print(f"   release_order={p.get('release_order', '?')}  {p.get('source_url', '?')}")
 
+def section_key(payload: dict) -> tuple:
+    return (payload.get("page_title", ""), payload.get("section_heading", ""))
 
-
+def diversify(ranked: list, limit: int, max_per: int = MAX_PER_SECTION) -> list:
+    counts = Counter()
+    kept =[]
+    for hit, score in ranked:
+        key = section_key(hit.payload)
+        if counts[key] >= max_per:
+            continue
+        counts[key] += 1
+        kept.append((hit, score))
+        if len(kept) == limit:
+            break
+    return kept
 if __name__ == "__main__":
     main()
