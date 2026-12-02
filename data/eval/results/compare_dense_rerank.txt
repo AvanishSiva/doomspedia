@@ -1,0 +1,194 @@
+
+================================================================================
+q001 [multi_page] Who are the charcters that snapped thier fingers with the infinity stones?
+answer:   Thanos snapped in Infinity War to wipe out half of all life; in Endgame, Hulk snapped to bring the vanished back, and Iron Man snapped to wipe out Thanos and his army.
+expected: ['Avengers: Infinity War', 'Avengers: Endgame', 'Hulk', 'Infinity Stones']
+
+  --- dense ---
+  1. [Infinity Stones] The Infinity Stones were six immensely powerful gem-like objects tied to different aspects of the universe, created by the Big Bang from six singularities. Only
+  2. [Infinity Stones] A few moments later, half the population of the universe began to disintegrate. Bucky Barnes, T'Challa, Groot, Wanda Maximoff, Sam Wilson, Mantis, Drax, Peter Q
+  3. [Infinity Stones] While the Tesseract was taken to Asgard, the Scepter remained on Earth where it fell into the hands of Hydra's leader Wolfgang von Strucker. In Hydra's hands, S
+  4. [Infinity Stones] In an alternate universe, after killing Thanos with the help of Tony Stark, Gamora destroyed the Infinity Stones using a device called the Infinity Crusher. She
+  5. [Infinity Stones] During World War II, Johann Schmidt became fascinated by tales of ancient mythical powers and decided to locate the Tesseract to discover its true power. In 194
+
+  --- rerank ---
+  1. [Steve Rogers] With all the Infinity Stones collected, Iron Man, Hulk and Rocket proceed to build the Nano Gauntlet in the lab. Once the Gauntlet was finished, the Avengers di
+  2. [Winter Soldier] Barnes joined the others in the forest to protect Vision and then witnessed a wormhole open up. He watched as Thanos walked through and surveyed the area. As Th
+  3. [Infinity Stones] At the Battle of Wakanda, Thanos used the Infinity Stones' powers to effortlessly overpower every single hero that opposed him. Wanda Maximoff was forced to des
+  4. [Infinity Stones] Upon creating the Nano Gauntlet, Rocket, Iron Man and Hulk inserted the six Infinity Stones into the weapon. A small debate broke out on who should wield the ga
+  5. [Infinity Stones] Augmented by the Power Stone, the Dark Aster was able to easily breach the considerable defenses that surrounded Xandar with Irani Rael declaring a state of eme
+
+================================================================================
+q003 [fact] What is the Void in Thunderbolts?
+answer:   The Void is the dark side of Bob Reynolds/Sentry, which engulfs New York City in shadow.
+expected: ['Sentry', 'Thunderbolts*']
+
+  --- dense ---
+  1. [Thunderbolts*] Inside, Belova confronts her haunting childhood and struggles with alcoholism. The team hesitates to follow until U.S. Agent recalls experiencing a similar illu
+  2. [Ghost] The Thunderbolts found themselves in the O.X.E. Kuala Lumpur Research Facility where Reynolds was experimented on, and they were confronted by the Void. All of 
+  3. [U.S. Agent] The Thunderbolts finally found themselves at the O.X.E. Kuala Lumpur Research Facility where Reynolds was experimented on, and they were confronted by the Void.
+  4. [Winter Soldier] The Thunderbolts found themselves in the O.X.E. Kuala Lumpur Research Facility where Reynolds was experimented on, and they were confronted by the Void. All of 
+  5. [Thunderbolts*] De Fontaine manipulates Reynolds into becoming the superhero Sentry. The Thunderbolts arrive in New York City and assault the Watchtower, confronting de Fontain
+
+  --- rerank ---
+  1. [Ghost] The Thunderbolts found themselves in the O.X.E. Kuala Lumpur Research Facility where Reynolds was experimented on, and they were confronted by the Void. All of 
+  2. [Winter Soldier] The Thunderbolts found themselves in the O.X.E. Kuala Lumpur Research Facility where Reynolds was experimented on, and they were confronted by the Void. All of 
+  3. [U.S. Agent] When the Void attacked, chaos ensued as debris fell from the sky. Walker rushed to help civilians in danger, catching a giant piece of debris before it could cr
+  4. [Sentry] Void, growing irritated with Reynolds' resistance, turned his powers on the Thunderbolts, pinning them down and injuring them by telekinetically shattering glas
+  5. [U.S. Agent] The Thunderbolts finally found themselves at the O.X.E. Kuala Lumpur Research Facility where Reynolds was experimented on, and they were confronted by the Void.
+
+================================================================================
+q009 [event] What happened to Natasha Romanoff on Vormir?
+answer:   Natasha jumped from the cliff on Vormir and died so that Clint Barton could get the Soul Stone.
+expected: ['Avengers: Endgame', 'Avengers', 'Infinity Stones']
+
+  --- dense ---
+  1. [Avengers] Name: Natalia Alianovna "Natasha" Romanoff Species: Human Activity: 2012; 2015 - 2016; 2018 - 2023 Status: Deceased Description: Natasha Romanoff was a former R
+  2. [Black Widow] Belova eventually discovered that Natasha Romanoff had died and erected a gravestone for her in Ohio, as well as acquiring a pet dog whom she named Fanny. Aband
+  3. [Black Widow] Belova was found on the ground by Natasha Romanoff, who apologized for not coming back for her when she left the Red Room, revealing that their family was real 
+  4. [Black Widow] They were then pursued by Taskmaster, who shot an explosive arrow at the car, causing it to topple over and land in Nyugati Station. Belova and Romanoff got out
+  5. [Black Widow] Laying low, Belova hid out in a safe house in Budapest, Hungary provided by Rick Mason, only to be reunited with Natasha Romanoff. The two confronted each other
+
+  --- rerank ---
+  1. [Steve Rogers] Returning to 2023, the entire team of Avengers had escaped from the past and retrieved each individual Infinity Stones. Once Rogers arrived back from 1970, Hulk
+  2. [Red Guardian] Upon crashing, Shostakov checked on Melina Vostokoff, who revealed that her left leg was broken. The two then shared a kiss before exiting the aircraft. Shostak
+  3. [Black Widow] Belova was found on the ground by Natasha Romanoff, who apologized for not coming back for her when she left the Red Room, revealing that their family was real 
+  4. [Black Widow] Upon landing somewhat roughly due to the helicopter having run out of fuel, Belova and Natasha Romanoff were hugged by Alexei Shostakov who voiced how proud he 
+  5. [Avengers] After Stark's and Nebula's return, she and the other Avengers began plotting out a course to find Thanos and undo the Snap. Having learned that Thanos destroyed
+
+================================================================================
+q011 [event] Why did Captain America and Iron Man fight at the end of Civil War?
+answer:   In Siberia, Tony learned that Bucky, as the brainwashed Winter Soldier, had killed his parents, and Steve sided with Bucky.
+expected: ['Captain America: Civil War', 'Winter Soldier', 'Steve Rogers']
+
+  --- dense ---
+  1. [Avengers] As Captain America approached the helicopter, it was disabled by Iron Man, who confronted him along with War Machine. As Captain America tried to explain the Wi
+  2. [Captain America: Civil War] In 1991, Hydra operatives inside the Russian Armed Forces travel to their Siberian facility and revive the Winter Soldier from a cryogenic state. After using a 
+  3. [Captain America: Civil War] Believing Zemo intends to release the other Winter Soldiers and unleash them on the world, Rogers calls upon Clint Barton for aid in freeing Wanda, which Barton
+  4. [Captain America: Civil War] Marvel's Captain America: Civil War finds Steve Rogers leading the newly formed team of Avengers in their continued efforts to safeguard humanity. But after ano
+  5. [Captain America] As Captain America and Winter Soldier had made it on board the Quinjet, Iron Man and War Machine were behind them attempting to stop their mission. Witnessing t
+
+  --- rerank ---
+  1. [Winter Soldier] The fight ended when Winter Soldier had attempted to rip out Stark's own Arc Reactor, which then had just resulted in Barnes' metal arm being destroyed by a pow
+  2. [Thor] Iron Man fought back and the two traded blows, flying across the mountain ranges and destroying much of the forest in a desperate attempt to stop the other. Upo
+  3. [Avengers] As Captain America approached the helicopter, it was disabled by Iron Man, who confronted him along with War Machine. As Captain America tried to explain the Wi
+  4. [Winter Soldier] Iron Man, blinded by his utter rage upon learning who had actually killed his own mother and father, attacked Barnes and did not listen to Captain America' expl
+  5. [Winter Soldier] Despite having left him at bay, for the time being, Captain America acknowledged that Iron Man was not going to stop and ordered Winter Soldier to escape while 
+
+================================================================================
+q015 [timeline] What has Bucky been up to since Endgame?
+answer:   Bucky fought the Flag Smashers with Sam Wilson, later became a congressman, and is a founding member of the New Avengers.
+expected: ['Winter Soldier', 'The Falcon and The Winter Soldier', 'Thunderbolts*', 'New Avengers']
+
+  --- dense ---
+  1. [Avengers: Endgame] In 2018, Clint Barton, who is under house arrest following his actions during the Avengers Civil War, guides his daughter Lila in archery at his homestead while
+  2. [New Avengers] Name: James Buchanan "Bucky" Barnes Activity: 2027 - present Status: Alive Description: A childhood friend of Steve Rogers, Bucky Barnes enlisted into the Unite
+  3. [The Falcon and The Winter Soldier] Following the events of Avengers: Endgame, Sam Wilson/Falcon and Bucky Barnes/Winter Soldier team up in a global adventure that tests their abilities — and thei
+  4. [Winter Soldier] Congressman James Buchanan "Bucky" Barnes is a World War II veteran, former sergeant of the 107th Infantry Regiment, the best friend of Steve Rogers since child
+  5. [Avengers] The immense failure of the Infinity War impacted each of the Avengers severely, causing most of them to leave the team. Tony Stark started a normal life with Pe
+
+  --- rerank ---
+  1. [The Falcon and The Winter Soldier] Following the events of Avengers: Endgame, Sam Wilson/Falcon and Bucky Barnes/Winter Soldier team up in a global adventure that tests their abilities — and thei
+  2. [Winter Soldier] Congressman James Buchanan "Bucky" Barnes is a World War II veteran, former sergeant of the 107th Infantry Regiment, the best friend of Steve Rogers since child
+  3. [Avengers: Endgame] Avengers: Endgame is a 2019 film based on the Marvel Comics superhero team of the same name. The film is a sequel to The Avengers, Avengers: Age of Ultron, Aven
+  4. [New Avengers] Name: James Buchanan "Bucky" Barnes Activity: 2027 - present Status: Alive Description: A childhood friend of Steve Rogers, Bucky Barnes enlisted into the Unite
+  5. [Ghost] Starr retrieved Bucky Barnes' arm that had been detached during the fight and handed it back to him as they exited the Watchtower. The group debated what to do 
+
+================================================================================
+q017 [timeline] What happened in Wakanda after T'Challa died?
+answer:   Shuri became the new Black Panther and led Wakanda through a war with Namor's underwater nation, Talokan.
+expected: ['Black Panther', 'Black Panther: Wakanda Forever', 'Namor']
+
+  --- dense ---
+  1. [M'Baku] In 2018, M'Baku was notified by T'Challa of an incoming threat and gathered the Jabari Tribe to come help. M'Baku was thanked for coming by T'Challa and then wi
+  2. [Steve Rogers] Arriving at Wakanda with his team, Rogers greeted T'Challa, now the king of the African country, and reunited with Bucky Barnes. Inside the Wakanda Medical Cent
+  3. [Black Panther] In June 2016, along with Ramonda, Shuri greeted T'Challa when he returned to Wakanda from a mission to bring Nakia back to Wakanda as well. Shuri asked Okoye wh
+  4. [Black Panther] Shuri became cold as Ramonda was prepared for her funeral. Having lost everyone she loved, Shuri just stared stone-faced into the distance as Ramonda's casket w
+  5. [Black Panther] Shuri and T'Challa then returned to Wakanda to reunite with their mother and watched from the Citadel as celebrations took place in Birnin Zana.
+
+  --- rerank ---
+  1. [Black Panther] Heartbroken by T'Challa's sudden death, Shuri had to face the threat of Namor and the Talokanil who wanted to wage war on the surface world and protect their ho
+  2. [Black Panther] Shuri and T'Challa then returned to Wakanda to reunite with their mother and watched from the Citadel as celebrations took place in Birnin Zana.
+  3. [Black Panther: Wakanda Forever] In 2024, Shuri works in her lab, trying hard to create an artificial Heart-Shaped Herb to use for her brother and Wakanda's king, T'Challa, who is dying of an u
+  4. [Black Panther: Wakanda Forever] In Marvel Studios' Black Panther: Wakanda Forever, Queen Ramonda, Shuri, M'Baku, Okoye and the Dora Milaje, fight to protect their nation from intervening world
+  5. [Black Panther (film)] Meanwhile, Killmonger kills Klaue and takes his body to Wakanda, revealing his identity before the tribal elders and challenging T'Challa for the throne in ritu
+
+================================================================================
+q023 [xmen] Which old X-Men movie actors are coming back in Avengers: Doomsday?
+answer:   Patrick Stewart (Professor X), Ian McKellen (Magneto), James Marsden (Cyclops), Rebecca Romijn (Mystique), Alan Cumming (Nightcrawler) and Kelsey Grammer (Beast).
+expected: ['Avengers: Doomsday', 'Professor X', 'Magneto', 'Cyclops']
+
+  --- dense ---
+  1. [X-Men: The Last Stand] After Disney acquired the film rights to the X-Men in 2019, Patrick Stewart returned to the role of Charles Xavier in Marvel Cinematic Universe's 2022 film Doct
+  2. [Avengers: Doomsday] The film is directed by Anthony Russo and Joe Russo and stars Robert Downey Jr. as Victor von Doom/Doctor Doom, Chris Evans as Steve Rogers, Chris Hemsworth as 
+  3. [Avengers: Doomsday] On October 21, 2024, in an interview with Collider, the Russo Brothers revealed that the film would begin production in Spring 2025. On December 9, 2024, TheWra
+  4. [Avengers: Doomsday] On May 22, 2025, it was reported that the film had been pushed back from its May 1, 2026 release date to December 18, 2026. On May 27, 2025, Newton Thomas Sigel
+  5. [Avengers: Doomsday] Avengers: Doomsday is an upcoming film based on the Marvel Comics superhero team of the same name. The film is a sequel to The Avengers, Avengers: Age of Ultron
+
+  --- rerank ---
+  1. [X-Men: The Last Stand] After Disney acquired the film rights to the X-Men in 2019, Patrick Stewart returned to the role of Charles Xavier in Marvel Cinematic Universe's 2022 film Doct
+  2. [X-Men (film)] X-Men premiered at Ellis Island on July 12, 2000, and was released in the United States on July 14. The film received positive reviews from critics and was a bo
+  3. [Avengers: Doomsday] Avengers: Doomsday is an upcoming film based on the Marvel Comics superhero team of the same name. The film is a sequel to The Avengers, Avengers: Age of Ultron
+  4. [Avengers: Endgame] Avengers: Endgame is a 2019 film based on the Marvel Comics superhero team of the same name. The film is a sequel to The Avengers, Avengers: Age of Ultron, Aven
+  5. [Avengers: Doomsday] The film is directed by Anthony Russo and Joe Russo and stars Robert Downey Jr. as Victor von Doom/Doctor Doom, Chris Evans as Steve Rogers, Chris Hemsworth as 
+
+================================================================================
+q029 [paraphrase] Who's the big green guy who brought everyone back after the snap?
+answer:   Bruce Banner, as Hulk, used the Infinity Stones to bring back everyone who vanished.
+expected: ['Hulk', 'Avengers: Endgame']
+
+  --- dense ---
+  1. [Falcon] While at the USAF base, Torres watched the news from his laptop after the Flag Smashers attack on the Global Repatriation Council. Torres witnessed as Sam Wilso
+  2. [Captain America] Samuel Thomas "Sam" Wilson is a former United States Air Force pararescue airman who wielded an experimental military wingsuit, operating under the callsign Fal
+  3. [Steve Rogers] Following the Battle of Wakanda, Steve Rogers, along with James Rhodes, Natasha Romanoff and Bruce Banner, returned to the Avengers Compound. Having discovered 
+  4. [Avengers] Completely overwhelmed to a weakened state from the snap, Banner collapsed to the ground, so the Avengers immediately rushed to his side to check on him. The Av
+  5. [Hulk] In 2023, five years after the Snap, Banner helped to rescue a group of people stuck inside a burning building in Atlanta, Georgia by carrying them all out of th
+
+  --- rerank ---
+  1. [Cassie Lang] Now that their family was reunited and the threat of Kang the Conqueror dealt with, everyone returned to their normal lives. Because they all missed a few years
+  2. [Hulk] In 2023, five years after the Snap, Banner helped to rescue a group of people stuck inside a burning building in Atlanta, Georgia by carrying them all out of th
+  3. [Ant-Man] Now that their family was reunited and the threat of Kang the Conqueror dealt with, everyone returned to their normal lives, with Lang reflecting on the recent 
+  4. [Avengers] Winding up on Sakaar for two years, Hulk was returned to Earth by Heimdall to warn the Avengers of the coming of Thanos. However, Hulk's disinterest in simply b
+  5. [Falcon] In 2018, Torres survived the Snap. For the next five years, he witnessed firsthand the hardships it brought.
+
+================================================================================
+VERDICTS (hand-judged 2 Dec 2026)
+================================================================================
+Question asked of each top 5: does any chunk actually answer the question?
+Judged on full chunk text, not the 160-char snippets above.
+"Eval said" = which mode the page-level hit@5/MRR scored better.
+
+q001  RERANK  Rerank #1 is Hulk's snap (Steve Rogers > Blip), #2 Thanos's snap,
+              #4 who should wield the gauntlet. Dense: 5 general Infinity Stones
+              chunks; none says who snapped.                    Eval said: dense
+q003  RERANK  Both have the Void chunks. Rerank adds Sentry #4, which says the
+              Void is Reynolds' dark side. Slight win.          Eval said: dense
+q009  RERANK  Rerank #1 (Steve Rogers) and #5 (Avengers) mention Vormir.
+              Dense has NO chunk mentioning Vormir.             Eval said: dense
+q011  RERANK  Rerank #4/#5 (Winter Soldier): Tony attacks after learning who
+              killed his parents. Dense never gives the reason. Eval said: rerank
+q015  TIE     Both have FATWS, Winter Soldier and New Avengers chunks.
+                                                                Eval said: rerank
+q017  RERANK  Rerank #1: Shuri faces Namor and the Talokanil after T'Challa's
+              death. Dense has the funeral but not the war.     Eval said: rerank
+q023  DENSE   Dense #2 is the Doomsday cast list. Rerank pushes it to #5 and
+              adds noise (X-Men premiere, Endgame intro).       Eval said: rerank
+q029  DENSE   Dense #4 (Avengers): Banner collapses after his snap. Rerank #1 is
+              Cassie Lang (noise); its Hulk chunk is about a burning building,
+              not the snap.                                     Eval said: rerank
+
+SUMMARY
+- Answer-level: rerank 5, dense 2, tie 1.
+- The page-level eval was wrong in both directions: it favoured dense on
+  q001/q003/q009 and rerank on q023/q029, the opposite of the hand judgement.
+- Why: Fandom repeats the same story on many character pages (e.g. Natasha's
+  death sits on Steve Rogers), so the right chunk often lives on a page not in
+  expected_pages. hit@k on page titles is a proxy and undercounts rerank.
+- Rerank's own failure mode: it rewards chunks that echo the question's words
+  ("everyone returned to their normal lives" for "brought everyone back").
+- Cost: p50 ~1,000 ms vs 63 ms for dense (50 cross-encoder pairs on CPU).
+- Caveat: 8 questions, one judge. Golden v2 should score chunks/answers,
+  not just pages.
+
+NOTE: rag/compare_modes.py overwrites this file if you redirect its output
+here again. Re-append this section, or save the raw run elsewhere.

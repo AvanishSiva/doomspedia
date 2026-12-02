@@ -7,10 +7,18 @@ from qdrant_client.models import Filter, FieldCondition, Range, FusionQuery, Fus
 import httpx
 from load_v2 import BM25_MODEL, COLLECTION_V2, DENSE, SPARSE
 from fastembed import SparseTextEmbedding
+from fastembed.rerank.cross_encoder import TextCrossEncoder
 
 QUERY_PREFIX = "search_query: "
 TOP_K = 5
 PREFETCH_K = 20 
+
+RERANK_MODEL = "Xenova/ms-marco-MiniLM-L-6-v2"
+RERANK_CANDIDATES = 50
+
+@lru_cache(maxsize=1)
+def rerank_model() -> TextCrossEncoder:
+    return TextCrossEncoder(model_name=RERANK_MODEL)
 
 def embed_question_dense(question: str) -> list[float]:
     ollama_url = os.environ.get("OLLAMA_URL", "http://localhost:11434")
@@ -72,19 +80,33 @@ def search_hybrid(question: str, before: int | None = None, limit: int = TOP_K) 
         query = FusionQuery(fusion=Fusion.RRF)
     ).points
 
-def search(question: str, before: int | None = None, limit: int = TOP_K, mode: str = "hybrid") -> list:
+def search(question: str, before: int | None = None, limit: int = TOP_K, mode: str = "dense") -> list:
 
     if mode == "hybrid":
         return search_hybrid(question, before, limit)
+    if mode == "rerank":
+        return search_rerank(question, before, limit)
     else:
         return search_dense(question, before, limit)
+
+def rerank_text(payload: dict) -> str:
+    return payload.get("text", "").strip()
+
+def search_rerank(question: str, before: int | None = None, limit: int = TOP_K) -> list:
+    candidates = search_dense(question, before, limit=max(RERANK_CANDIDATES, limit))
+    if not candidates:
+        return []
+
+    scores = list(rerank_model().rerank(question, [rerank_text(h.payload) for h in candidates]))
+    ranked = sorted(zip(candidates, scores), key=lambda pair: pair[1], reverse=True)
+    return [hit.model_copy(update={"score": score}) for hit, score in ranked[:limit]]
     
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Search Doomespedia: ")
     parser.add_argument("question", help="Question to ask the model")
     parser.add_argument("--before", type=int, metavar="N", help="only chunks with release_order <= N")
-    parser.add_argument("--mode", choices=["dense", "hybrid"], default= "dense", help="search mode: dense or sparse (default: dense)")
+    parser.add_argument("--mode", choices=["dense", "hybrid", "rerank"], default= "dense", help="search mode: dense or sparse (default: dense)")
     args = parser.parse_args()
 
     hits = search(args.question, args.before, mode=args.mode)

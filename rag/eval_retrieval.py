@@ -41,7 +41,7 @@ def print_breakdown(title: str, results, key) -> None:
 def main():
     parser = argparse.ArgumentParser(description="Score retrieval: ")
     parser.add_argument("--file", type=Path, default=GOLDEN)
-    parser.add_argument("--mode", choices=["dense", "hybrid"], default= "dense", help="search mode: dense or sparse (default: dense)")
+    parser.add_argument("--mode", choices=["dense", "hybrid", "rerank"], default= "dense", help="search mode: dense or sparse (default: dense)")
     parser.add_argument("--k", type=int, default=5)
 
     args = parser.parse_args()
