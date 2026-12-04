@@ -1,0 +1,129 @@
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+import time, httpx, os
+from fastapi.responses import JSONResponse
+
+from load import get_client
+from load_v2 import COLLECTION_V2
+from search import EMBED_MODEL
+
+from answer import answer, LLM_MODEL
+
+app = FastAPI(title="Doomespedia API")
+
+#Base Models
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+    after: int | None = Field(
+        default = None,
+        ge = 1,
+        description = "Only consider chunks with release_order >= this value"
+    )
+
+class Citation(BaseModel):
+    n : int
+    page_title : str | None
+    source_url : str | None
+
+
+class Chunk(BaseModel):
+    n: int
+    page_title: str | None
+    section_heading: str | None
+    text: str
+    score: float
+    url: str | None
+
+
+class Timings(BaseModel):
+    retrieve: int
+    generate: int
+    total: int
+
+
+class AskResponse(BaseModel):
+    answer: str
+    citations: list[Citation]
+    chunks: list[Chunk]
+    timings_ms: Timings
+
+
+
+
+#Endpoints
+
+@app.post('/ask', response_model=AskResponse)
+def ask(request: AskRequest) -> AskResponse:
+    start_timer = time.perf_counter()
+    try:
+        result = answer(request.question, after=request.after)
+    except httpx.HTTPError as e:
+        raise HTTPException(status_code=503, detail=f"Model service unavailable: {e}")
+
+    total_time = round((time.perf_counter() - start_timer) * 1000)
+
+    chunks =[
+        Chunk(
+            n =i,
+            page_title = hit.payload.get("page_title"),
+            section_heading = hit.payload.get("section_heading"),
+            text = hit.payload.get("text"),
+            score = hit.score,
+            url = hit.payload.get("source_url")
+        )
+        for i, hit in enumerate(result["hits"], start=1)
+    ]
+
+    citations = [   
+        Citation(
+            n = c["n"],
+            page_title = c.get("page_title"),
+            source_url = c.get("source_url")
+        )
+        for c in result["citations"]
+    ]
+
+    return AskResponse(
+        answer = result["answer"],
+        citations = citations,
+        chunks = chunks,
+        timings_ms = Timings(
+            retrieve = result["latencies"]["retrieval_ms"],
+            generate = result["latencies"]["llm_ms"],
+            total = total_time
+        )
+    )
+
+
+@app.get("/health")
+def health_check():
+    checks ={"qdrant": check_qdrant(), "model": check_ollama()}
+    ok = all(c["ok"] for c in checks.values())
+    return JSONResponse(
+        status_code=200 if ok else 503,
+        content={"status": "ok" if ok else "degraded", "checks": checks},
+    )
+
+
+
+
+#helper functions
+def check_qdrant() -> dict:
+    try:
+        info = get_client().get_collection(COLLECTION_V2)
+        return {"ok": True, "collection": COLLECTION_V2, "points": info.points_count}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+def check_ollama() -> dict:
+    url = os.environ.get("OLLAMA_URL", "http://localhost:11434")
+    try:
+        r = httpx.get(f"{url}/api/tags", timeout=5)
+        r.raise_for_status()
+        installed = {m["name"] for m in r.json().get("models", [])}
+        needed = (EMBED_MODEL, LLM_MODEL)
+        missing = [m for m in needed if not any(n == m or n.startswith(m + ":") for n in installed)]
+        return {"ok": not missing, "missing_models": missing}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}

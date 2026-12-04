@@ -4,7 +4,7 @@ import os
 import re
 from pathlib import Path
 
-import httpx
+import httpx, time
 
 from search import search
 
@@ -66,11 +66,18 @@ def map_citations(text: str, hits) -> tuple[list[dict], list[int]]:
             invalid.append(n)
     return cited, invalid
 
-def answer(question: str, before: int | None = None, mode: str = "rerank_div") -> dict:
-    hits = search(question, limit=5, before=before, mode=mode)
+def answer(question: str, before: int | None = None, mode: str = "rerank_div", after: int | None = None) -> dict:
+
+    t0 = time.perf_counter()
+    hits = search(question, limit=5, before=before, mode=mode, after=after)
+    retieve_latency = round((time.perf_counter() - t0) * 1000)
+
     if not hits:
-        return {"answer": DONT_KNOW, "citations": [], "invalid_citations": [], "dont_know": True}
+        return {"answer": DONT_KNOW, "citations": [], "invalid_citations": [], "dont_know": True, "hits": [], "latencies": {"retrieval_ms": retieve_latency, "llm_ms": 0}}
+
+    t1 = time.perf_counter()
     text = ask_llm(question, format_hits(hits))
+    llm_latency = round((time.perf_counter() - t1) * 1000)
     dont_know = DONT_KNOW.lower() in text.lower()
     citation, invalid_citation = ([],[]) if dont_know else map_citations(text, hits)
     return {
@@ -78,16 +85,21 @@ def answer(question: str, before: int | None = None, mode: str = "rerank_div") -
         "citations": citation,
         "invalid_citations": invalid_citation,
         "dont_know": dont_know,
+        "hits": hits,
+        "latencies": {"retrieval_ms": retieve_latency, "llm_ms": llm_latency}
     }
+
+
 
 def main():
     parser = argparse.ArgumentParser(description="Search Doomespedia: ")
     parser.add_argument("question", help="Question to ask the model")
     parser.add_argument("--before", type=int, metavar="N", help="only chunks with release_order <= N")
+    parser.add_argument("--after", type=int, metavar="N", help="only chunks with release_order >= N")
     parser.add_argument("--mode", choices=["dense", "hybrid", "rerank", "rerank_div"], default= DEFAULT_MODE, help="search mode: dense or sparse (default: dense)")
     args = parser.parse_args()
 
-    result = answer(args.question, args.before, mode=args.mode)
+    result = answer(args.question, args.before, mode=args.mode, after=args.after)
 
     print(f"\n=== Answer ===\n")
     print(result["answer"])

@@ -34,26 +34,26 @@ def embed_question_dense(question: str) -> list[float]:
     embeddings = response.json()["embeddings"][0]
 
     if len(embeddings) != VECTOR_SIZE:
-        sys.exit(f"Expected {VECTOR_SIZE}-dim vector, got {len(embeddings)}.")
+        raise ValueError(f"Expected {VECTOR_SIZE}-dim vector, got {len(embeddings)}.")    
     return embeddings
 
-def built_query_filter(before: int | None) -> Filter | None:
-    if before is None:
+def built_query_filter(before: int | None, after: int | None) -> Filter | None:
+    if before is None and after is None:
         return None
 
     return Filter(
         must = [
-            FieldCondition(key ="release_order", range = Range(lte=before))
+            FieldCondition(key ="release_order", range = Range(lte=before, gte=after))
         ]
     )
 
-def search_dense(question: str, before: int | None = None, limit: int = TOP_K) -> list:
+def search_dense(question: str, before: int | None = None, limit: int = TOP_K, after: int | None = None) -> list:
     client = get_client()
 
     return client.query_points(
         collection_name=COLLECTION_V2,
         query = embed_question_dense(question),
-        query_filter=built_query_filter(before),
+        query_filter=built_query_filter(before, after),
         limit = limit,
         using = DENSE,
         with_payload = True
@@ -68,10 +68,10 @@ def embed_question_sparse(question: str) -> SparseVector:
     s = next(iter(bm25_model().query_embed(question)))
     return SparseVector(indices=s.indices.tolist(), values=s.values.tolist())
 
-def search_hybrid(question: str, before: int | None = None, limit: int = TOP_K) -> list:
+def search_hybrid(question: str, before: int | None = None, limit: int = TOP_K, after: int | None = None) -> list:
     client = get_client()
 
-    filter = built_query_filter(before)
+    filter = built_query_filter(before, after)
     return client.query_points(
         collection_name=COLLECTION_V2,
         limit = limit,
@@ -83,22 +83,22 @@ def search_hybrid(question: str, before: int | None = None, limit: int = TOP_K) 
         query = FusionQuery(fusion=Fusion.RRF)
     ).points
 
-def search(question: str, before: int | None = None, limit: int = TOP_K, mode: str = "dense") -> list:
+def search(question: str, before: int | None = None, limit: int = TOP_K, mode: str = "dense", after: int | None = None) -> list:
 
     if mode == "hybrid":
-        return search_hybrid(question, before, limit)
+        return search_hybrid(question, before, limit, after=after)
     if mode == "rerank":
-        return search_rerank(question, before, limit)
+        return search_rerank(question, before, limit, after=after, diverse=False)
     if mode == "rerank_div":
-        return search_rerank(question, before, limit, diverse=True)
+        return search_rerank(question, before, limit,after=after, diverse=True)
     else:
-        return search_dense(question, before, limit)
+        return search_dense(question, before, limit, after=after)
 
 def rerank_text(payload: dict) -> str:
     return payload.get("text", "").strip()
 
-def search_rerank(question: str, before: int | None = None, limit: int = TOP_K, diverse: bool = False) -> list:
-    candidates = search_dense(question, before, limit=max(RERANK_CANDIDATES, limit))
+def search_rerank(question: str, before: int | None = None, limit: int = TOP_K, after: int | None = None, diverse: bool = False) -> list:
+    candidates = search_dense(question, before, limit=max(RERANK_CANDIDATES, limit), after=after)
     if not candidates:
         return []
 
@@ -112,10 +112,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Search Doomespedia: ")
     parser.add_argument("question", help="Question to ask the model")
     parser.add_argument("--before", type=int, metavar="N", help="only chunks with release_order <= N")
+    parser.add_argument("--after", type=int, metavar="N", help="only chunks with release_order >= N")
     parser.add_argument("--mode", choices=["dense", "hybrid", "rerank", "rerank_div"], default= "dense", help="search mode: dense or sparse (default: dense)")
     args = parser.parse_args()
 
-    hits = search(args.question, args.before, mode=args.mode)
+    hits = search(args.question, args.before, mode=args.mode, after=args.after)
     if not hits:
         print("No results found.")
         return
