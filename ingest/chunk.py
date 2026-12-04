@@ -28,6 +28,14 @@ MAX_CHARS = 1500
 MIN_CHARS = 300        # a final piece shorter than this joins the chunk before it (if it fits)
 NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "doomspedia")
 
+# Alternate-universe content (What If, "Alternate Universe Versions" sections). Kept in the
+# corpus but tagged, so search can leave it out of main-timeline questions: otherwise
+# "how many stones did Thanos get" retrieves the Zombie Apocalypse and Ultron universes.
+# Deliberately narrow: Earth-828 (Fantastic Four) and Earth-10005 (Fox X-Men) are central
+# to Doomsday, so their pages are NOT tagged.
+ALT_UNIVERSE_PAGES = {"What If...?"}
+ALT_UNIVERSE_HEADING = re.compile(r"^Alternate (Universe )?(Versions|Universes)$", re.I)
+
 SENTENCE_END = re.compile(r"(?<=[.!?\"”])\s+(?=[A-Z\"“'(])")
 
 
@@ -74,6 +82,11 @@ def breadcrumb(section):
     return " › ".join([section["page_title"], *path])
 
 
+def is_alt_universe(section):
+    return (section["page_title"] in ALT_UNIVERSE_PAGES
+            or any(ALT_UNIVERSE_HEADING.match(h) for h in section["heading_path"]))
+
+
 def chunk_section(section, occurrence):
     pieces = split_text(section["text"])
     path = " > ".join(section["heading_path"])
@@ -88,6 +101,7 @@ def chunk_section(section, occurrence):
             "embed_text": f"{breadcrumb(section)}\n\n{text}",
             "text": text,                     # show/cite THIS
             **{k: v for k, v in section.items() if k != "text"},
+            "alt_universe": is_alt_universe(section),
         })
     return out
 
@@ -117,6 +131,7 @@ def main():
     print(f"chars per chunk: min {sizes[0]}, median {sizes[len(sizes) // 2]}, "
           f"p95 {sizes[int(len(sizes) * .95)]}, max {sizes[-1]}")
     print("chunks by page type:", dict(Counter(c["page_type"] for c in chunks)))
+    print("alt-universe chunks:", sum(c["alt_universe"] for c in chunks))
 
 
 if __name__ == "__main__":
