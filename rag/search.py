@@ -1,9 +1,9 @@
 
 import argparse
 from functools import lru_cache
-import os, sys
+import os, re, sys
 from load import COLLECTION, get_client, EMBED_MODEL, VECTOR_SIZE
-from qdrant_client.models import Filter, FieldCondition, Range, FusionQuery, Fusion, Prefetch, SparseVector
+from qdrant_client.models import Filter, FieldCondition, MatchValue, Range, FusionQuery, Fusion, Prefetch, SparseVector
 import httpx
 from load_v2 import BM25_MODEL, COLLECTION_V2, DENSE, SPARSE
 from fastembed import SparseTextEmbedding
@@ -37,15 +37,20 @@ def embed_question_dense(question: str) -> list[float]:
         raise ValueError(f"Expected {VECTOR_SIZE}-dim vector, got {len(embeddings)}.")    
     return embeddings
 
-def built_query_filter(before: int | None, after: int | None) -> Filter | None:
-    if before is None and after is None:
-        return None
+ALT_WORDS = re.compile(r"what if|alternate|variant|multiverse|universe|zombie", re.I)
 
-    return Filter(
-        must = [
-            FieldCondition(key ="release_order", range = Range(lte=before, gte=after))
-        ]
-    )
+def wants_alt_universe(question: str) -> bool:
+    return bool(ALT_WORDS.search(question))
+
+def built_query_filter(before: int | None, after: int | None, include_alt: bool = False) -> Filter | None:
+    must, must_not = [], []
+    if before is not None or after is not None:
+        must.append(FieldCondition(key ="release_order", range = Range(lte=before, gte=after)))
+    if not include_alt:
+        must_not.append(FieldCondition(key="alt_universe", match=MatchValue(value=True)))
+    if not must and not must_not:
+        return None
+    return Filter(must=must, must_not=must_not)
 
 def search_dense(question: str, before: int | None = None, limit: int = TOP_K, after: int | None = None) -> list:
     client = get_client()
@@ -53,7 +58,7 @@ def search_dense(question: str, before: int | None = None, limit: int = TOP_K, a
     return client.query_points(
         collection_name=COLLECTION_V2,
         query = embed_question_dense(question),
-        query_filter=built_query_filter(before, after),
+        query_filter=built_query_filter(before, after, wants_alt_universe(question)),
         limit = limit,
         using = DENSE,
         with_payload = True
@@ -71,7 +76,7 @@ def embed_question_sparse(question: str) -> SparseVector:
 def search_hybrid(question: str, before: int | None = None, limit: int = TOP_K, after: int | None = None) -> list:
     client = get_client()
 
-    filter = built_query_filter(before, after)
+    filter = built_query_filter(before, after, wants_alt_universe(question))
     return client.query_points(
         collection_name=COLLECTION_V2,
         limit = limit,

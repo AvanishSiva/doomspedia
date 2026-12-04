@@ -10,6 +10,7 @@ PAYLOAD_INDEXES = {
     "release_order": PayloadSchemaType.INTEGER,
     "page_type": PayloadSchemaType.KEYWORD,
     "page_title": PayloadSchemaType.KEYWORD,
+    "alt_universe": PayloadSchemaType.BOOL,
 }
 
 CHUNKS_PATH = Path(__file__).resolve().parent.parent / "data" / "processed" / "chunks.jsonl"
