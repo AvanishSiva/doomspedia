@@ -35,6 +35,10 @@ NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "doomspedia")
 # to Doomsday, so their pages are NOT tagged.
 ALT_UNIVERSE_PAGES = {"What If...?"}
 ALT_UNIVERSE_HEADING = re.compile(r"^Alternate (Universe )?(Versions|Universes)$", re.I)
+ALT_UNIVERSE_SECTIONS = {
+    ("Incursion", "Supreme Strange's Incursion"),   # Earth-838's Thanos
+    ("Incursion", "Sinister Strange's Incursion"),
+}
 
 SENTENCE_END = re.compile(r"(?<=[.!?\"”])\s+(?=[A-Z\"“'(])")
 
@@ -84,6 +88,7 @@ def breadcrumb(section):
 
 def is_alt_universe(section):
     return (section["page_title"] in ALT_UNIVERSE_PAGES
+            or (section["page_title"], section["section_heading"]) in ALT_UNIVERSE_SECTIONS
             or any(ALT_UNIVERSE_HEADING.match(h) for h in section["heading_path"]))
 
 
