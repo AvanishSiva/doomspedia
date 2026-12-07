@@ -165,10 +165,12 @@ def character_titles() -> list[str]:
                    if r.payload.get("page_title")})
 
 
-def character_lookup(name: str) -> list:
+def character_lookup(name: str, question: str | None = None) -> list:
     title = find_character_page(name)
     if title is None:
-        return lore_search(name) 
+        # ROUTES.md rule 5: no character page, so fall back to lore. Use the full question when we
+        # have it: "Silver Surfer" alone loses the "in First Steps" context and the answer says DK.
+        return lore_search(question or name)
 
     page = Filter(must=[FieldCondition(key="page_title", match=MatchValue(value=title))])
     chunks = scroll_all(page)

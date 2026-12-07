@@ -16,7 +16,7 @@ def fetch_hits(tool: str, args: dict, question: str, after: int | None = None) -
         elif tool == "timeline":
             return timeline(**args)
         elif tool == "character_lookup":
-            return character_lookup(args["name"])
+            return character_lookup(args["name"], question = question)
         else:
             raise ValueError(f"unknown tool: {tool!r}")
     except Exception as e:
