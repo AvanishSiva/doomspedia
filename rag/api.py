@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 import time, httpx, os
 from fastapi.responses import JSONResponse
+from graph import ask as graph_ask
 
 from load import get_client
 from load_v2 import COLLECTION_V2
@@ -37,6 +38,7 @@ class Chunk(BaseModel):
 
 
 class Timings(BaseModel):
+    route: int
     retrieve: int
     generate: int
     total: int
@@ -44,6 +46,7 @@ class Timings(BaseModel):
 
 class AskResponse(BaseModel):
     answer: str
+    tool: str
     citations: list[Citation]
     chunks: list[Chunk]
     timings_ms: Timings
@@ -57,7 +60,7 @@ class AskResponse(BaseModel):
 def ask(request: AskRequest) -> AskResponse:
     start_timer = time.perf_counter()
     try:
-        result = answer(request.question, after=request.after)
+        result = graph_ask(request.question, after=request.after)
     except httpx.HTTPError as e:
         raise HTTPException(status_code=503, detail=f"Model service unavailable: {e}")
 
@@ -84,13 +87,16 @@ def ask(request: AskRequest) -> AskResponse:
         for c in result["citations"]
     ]
 
+    timings = result["timings"]
     return AskResponse(
         answer = result["answer"],
+        tool = result["tool"],
         citations = citations,
         chunks = chunks,
         timings_ms = Timings(
-            retrieve = result["latencies"]["retrieval_ms"],
-            generate = result["latencies"]["llm_ms"],
+            route = timings.get("route_ms", 0),
+            retrieve = timings.get("retrieve_ms", 0),
+            generate = timings.get("generate_ms", 0),
             total = total_time
         )
     )
