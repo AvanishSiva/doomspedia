@@ -3,12 +3,14 @@ from functools import lru_cache
 import json, os
 from pathlib import Path
 import httpx
+import logging
 
 from tools import character_lookup, lore_search, timeline
 
 
 #Constants
-ROUTER_PROMPT = os.environ.get("ROUTER_PROMPT", "router_v0")
+log = logging.getLogger("router")
+ROUTER_PROMPT = os.environ.get("ROUTER_PROMPT", "router_v1")
 ROUTER_MODEL = os.environ.get("ROUTER_MODEL", "qwen2.5:7b")
 TOOLS = {"lore_search": lore_search, "timeline": timeline, "character_lookup": character_lookup}
 TOOLS_ARGS = {
@@ -79,28 +81,33 @@ def parse_decision(raw: str, question: str) -> dict:
     if tool not in TOOLS:
         return fallback(question, f"unknown tool: {tool!r}")
 
-    given_args = data.get("args") if isinstance(data, dict) else {}
+    given_args = data.get("args") or {}
+    if not isinstance(given_args, dict):
+        given_args = {}
     args = {
         k: given_args[k].strip() for k in TOOLS_ARGS[tool] if isinstance(given_args.get(k), str) and given_args[k].strip()
     }
 
+    if tool == "timeline" and not (args.get("from_title") or args.get("to_title")):
+        return fallback(question, "timeline without a title")
     if tool == "character_lookup" and "name" not in args:
         return fallback(question, "character_lookup without a name")
     if tool == "lore_search":
-        args.setdefault("question", question)
+        args = {"question": question}
     return {"tool": tool, "args": args, "fallback": False, "reason": ""}
 
 def run(decision: dict, question: str) -> list:
     try:
         return TOOLS[decision["tool"]](**decision["args"])
-    except Exception:
+    except Exception as e:
+        log.warning("tool %s failed with args %s: %r; falling back to lore_search",
+                    decision["tool"], decision["args"], e)
         return lore_search(question)
 
 
 
 def route(question: str) -> dict:
     try:
-        print(question)
         raw = ask_router(question)
     except (httpx.HTTPError, KeyError) as e:
         return fallback(question, f"router call failed: {e}")
