@@ -118,17 +118,22 @@ def timeline(from_title: str | None = None, to_title: str | None = None, questio
         return lore_search(question, after=lo, before=hi, limit=limit)
 
 
-    one_sided = (start is None) != (end is None)
-    anchor = (start or end)[0] if one_sided else None
+    # Without a topic: list titles in release order (the order comes from code, not the LLM).
+    # The anchor title is included, so the model sees its release date next to the others
+    # (answer.format_hits adds dates). One anchor: the anchor plus the `limit` titles nearest
+    # to it on the asked side. Ties (Loki and Quantumania both at 25) are kept, since the slice
+    # is by position around the anchor, not by order number.
     films = sorted(film_index().items(), key=lambda kv: (kv[1][0], kv[0]))
     in_range = [
-        first_chunk
+        (title, first_chunk)
         for title, (order, first_chunk) in films
-        if (lo is None or order >= lo) and (hi is None or order <= hi) and title != anchor
+        if (lo is None or order >= lo) and (hi is None or order <= hi)
     ]
-    if one_sided:
-        in_range = in_range[:limit] if start else in_range[-limit:]
-    return [to_hit(c) for c in in_range]
+    if (start is None) != (end is None):
+        anchor = (start or end)[0]
+        i = next(n for n, (title, _) in enumerate(in_range) if title == anchor)
+        in_range = in_range[i:i + limit + 1] if start else in_range[max(0, i - limit):i + 1]
+    return [to_hit(c) for _, c in in_range]
 
 
 #TOOL 3 -> CHaracter

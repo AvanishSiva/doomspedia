@@ -1,4 +1,4 @@
-Router: model=qwen2.5:7b prompt=router_v1  (43 questions)
+Router: provider=ollama model=qwen2.5:7b prompt=router_v1  (43 questions)
 
 [1/43] q001      lore -> lore      ok
 [2/43] q002      lore -> lore      ok
@@ -61,4 +61,4 @@ character            0          0          9
 === Fallbacks (0) ===
 
 === Latency (warm) ===
-p50: 1987 ms   max: 14425 ms
+p50: 2025 ms   max: 3440 ms

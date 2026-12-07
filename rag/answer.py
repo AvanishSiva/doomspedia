@@ -4,11 +4,11 @@ import os
 import re
 from pathlib import Path
 
-import httpx, time
+import time
 
 from search import search
+from llm import chat
 
-LLM_MODEL = os.environ.get("LLM_MODEL", "qwen2.5:7b")
 DONT_KNOW = "I don't know based on the provided sources."
 CITATION = re.compile(r"\[(\d+)\]")
 
@@ -29,6 +29,10 @@ def format_hits(hits) -> str:
     for n, hit in enumerate(hits, start=1):
         p = hit.payload
         header = " > ".join(x for x in (p.get("page_title"), p.get("section_heading")) if x)
+        # Film and series pages carry their release date, so the model can answer order questions
+        # from the sources. Without it, Haiku rightly says "I don't know" for "what came out after X".
+        if p.get("page_type") in ("film", "series") and p.get("release_date"):
+            header += f" (released {p['release_date']})"
         blocks.append(f"[{n}] {header}\n{p.get('text', '')}")
     return "\n\n".join(blocks)
 
@@ -36,25 +40,8 @@ def ask_llm(question: str, context: str) -> str:
 
     prompt = load_prompt(PROMPT_VERSION).format(sources=context, question=question, dont_know=DONT_KNOW)
 
-    ollama_url = os.environ.get("OLLAMA_URL", "http://localhost:11434")
-    response = httpx.post(
-        f"{ollama_url}/api/chat",
-        json = {
-            "model" : LLM_MODEL,
-            "stream": False,
-            "options": {
-                "temperature": 0.0,
-            },
-            "messages": [
-                {"role": "system", "content": SYSTEM_MESSAGE},
-                {"role": "user", "content": prompt}
-            ]
-
-        },
-        timeout=300
-    )
-    response.raise_for_status()
-    return response.json()["message"]["content"].strip()
+    text, _usage = chat(SYSTEM_MESSAGE, [{"role": "user", "content": prompt}])
+    return text
 
 def map_citations(text: str, hits) -> tuple[list[dict], list[int]]:
     cited, invalid = [], []

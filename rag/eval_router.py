@@ -5,7 +5,8 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from router import ROUTER_MODEL, ROUTER_PROMPT, TOOL_TO_ROUTE, route
+from llm import MODEL, PROVIDER
+from router import ROUTER_PROMPT, TOOL_TO_ROUTE, route
 
 ROOT = Path(__file__).resolve().parent.parent
 GOLDEN = ROOT / "data" / "eval" / "golden_v2.jsonl"
@@ -47,7 +48,7 @@ def main() -> None:
     questions = load_questions(args.file)
     route("Who is Thor?")  # warm-up: loads the model so the first timing isn't a cold start
 
-    out(f"Router: model={ROUTER_MODEL} prompt={ROUTER_PROMPT}  ({len(questions)} questions)\n")
+    out(f"Router: provider={PROVIDER} model={MODEL} prompt={ROUTER_PROMPT}  ({len(questions)} questions)\n")    
     rows, latencies = [], []
     for i, q in enumerate(questions, start=1):
         t0 = time.perf_counter()

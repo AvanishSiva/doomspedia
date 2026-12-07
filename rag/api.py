@@ -8,7 +8,7 @@ from load import get_client
 from load_v2 import COLLECTION_V2
 from search import EMBED_MODEL
 
-from answer import answer, LLM_MODEL
+from llm import LLM_ERRORS, MODEL, OLLAMA_MODEL, PROVIDER
 
 app = FastAPI(title="Doomespedia API")
 
@@ -61,7 +61,7 @@ def ask(request: AskRequest) -> AskResponse:
     start_timer = time.perf_counter()
     try:
         result = graph_ask(request.question, after=request.after)
-    except httpx.HTTPError as e:
+    except LLM_ERRORS as e:
         raise HTTPException(status_code=503, detail=f"Model service unavailable: {e}")
 
     total_time = round((time.perf_counter() - start_timer) * 1000)
@@ -104,7 +104,7 @@ def ask(request: AskRequest) -> AskResponse:
 
 @app.get("/health")
 def health_check():
-    checks ={"qdrant": check_qdrant(), "model": check_ollama()}
+    checks = {"qdrant": check_qdrant(), "ollama": check_ollama(), "llm": check_llm()}
     ok = all(c["ok"] for c in checks.values())
     return JSONResponse(
         status_code=200 if ok else 503,
@@ -128,8 +128,15 @@ def check_ollama() -> dict:
         r = httpx.get(f"{url}/api/tags", timeout=5)
         r.raise_for_status()
         installed = {m["name"] for m in r.json().get("models", [])}
-        needed = (EMBED_MODEL, LLM_MODEL)
+        needed = {EMBED_MODEL} | ({OLLAMA_MODEL} if PROVIDER == "ollama" else set())        
         missing = [m for m in needed if not any(n == m or n.startswith(m + ":") for n in installed)]
         return {"ok": not missing, "missing_models": missing}
     except Exception as e:
         return {"ok": False, "error": str(e)}
+
+def check_llm() -> dict:
+    # Only checks the key is configured; a real call per health check would cost money.
+    if PROVIDER == "anthropic":
+        ok = bool(os.environ.get("ANTHROPIC_API_KEY"))
+        return {"ok": ok, "provider": PROVIDER, "model": MODEL, **({} if ok else {"error": "ANTHROPIC_API_KEY not set"})}
+    return {"ok": True, "provider": PROVIDER, "model": MODEL}

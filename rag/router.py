@@ -2,16 +2,15 @@
 from functools import lru_cache
 import json, os
 from pathlib import Path
-import httpx
 import logging
 
 from tools import character_lookup, lore_search, timeline
+from llm import LLM_ERRORS, chat
 
 
 #Constants
 log = logging.getLogger("router")
 ROUTER_PROMPT = os.environ.get("ROUTER_PROMPT", "router_v1")
-ROUTER_MODEL = os.environ.get("ROUTER_MODEL", "qwen2.5:7b")
 TOOLS = {"lore_search": lore_search, "timeline": timeline, "character_lookup": character_lookup}
 TOOLS_ARGS = {
     "lore_search": ["question"],
@@ -35,10 +34,12 @@ SCHEMA = {
                 "to_title": {"type": ["string", "null"]},
                 "name": {"type": ["string", "null"]}
             },
-            "required": ["question", "from_title", "to_title", "name"]
+            "required": ["question", "from_title", "to_title", "name"],
+            "additionalProperties": False
         }
     },
-    "required": ["tool", "args"]
+    "required": ["tool", "args"],
+    "additionalProperties": False
 }
 
 
@@ -46,27 +47,24 @@ SCHEMA = {
 def load_prompt(version: str) -> str:
     return (Path(__file__).resolve().parent / "prompts" / f"{version}.txt").read_text(encoding="utf-8")
 
-def ask_router(question: str) -> dict:
-    prompt = load_prompt(ROUTER_PROMPT).replace("{question}", question)
-    ollama_url = os.environ.get("OLLAMA_URL", "http://localhost:11434")
+QUESTION_SLOT = "Question: {question}"
 
-    response = httpx.post(
-        f"{ollama_url}/api/chat",
-        json = {
-            "model" : ROUTER_MODEL,
-            "stream": False,
-            "format": SCHEMA,
-            "options": {
-                "temperature": 0.0,
-            },
-            "messages": [
-                {"role": "user", "content": prompt}
-            ]
-        },
-        timeout=120
-    )
-    response.raise_for_status()
-    return response.json()["message"]["content"]
+
+@lru_cache(maxsize=1)
+def router_system(version: str) -> str:
+    """Everything in the prompt before the final question line. It's identical on every call,
+    so it goes in the system prompt, where Claude caches it (cached reads cost 10% of input)."""
+    prompt = load_prompt(version)
+    head, slot, tail = prompt.rpartition(QUESTION_SLOT)
+    if not slot or tail.strip():
+        raise ValueError(f"{version}.txt must end with the line '{QUESTION_SLOT}'")
+    return head.rstrip()
+
+
+def ask_router(question: str) -> str:
+    system = router_system(ROUTER_PROMPT)
+    text, _usage = chat(system, [{"role": "user", "content": QUESTION_SLOT.format(question=question)}], schema=SCHEMA)
+    return text
 
 def fallback(question: str, reason: str) -> dict:
     return {"tool": FALLBACK_TOOL, "args": {"question": question}, "fallback": True, "reason": reason}
@@ -109,7 +107,7 @@ def run(decision: dict, question: str) -> list:
 def route(question: str) -> dict:
     try:
         raw = ask_router(question)
-    except (httpx.HTTPError, KeyError) as e:
+    except (*LLM_ERRORS, KeyError) as e:
         return fallback(question, f"router call failed: {e}")
     return parse_decision(raw, question)
 

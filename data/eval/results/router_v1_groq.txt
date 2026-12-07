@@ -1,0 +1,190 @@
+Router: provider=groq model=openai/gpt-oss-120b prompt=router_v1  (43 questions)
+
+[1/43] q001      lore -> lore      ok
+[2/43] q002      lore -> lore      ok
+[3/43] q003      lore -> lore      ok
+[4/43] q004 character -> character ok
+[5/43] q005      lore -> lore      ok
+[6/43] q006 character -> lore      MISS
+[7/43] q007 character -> lore      MISS
+[8/43] q008 character -> lore      MISS
+[9/43] q009      lore -> lore      ok
+[10/43] q010      lore -> lore      ok
+[11/43] q011      lore -> lore      ok
+[12/43] q012      lore -> lore      ok
+[13/43] q013      lore -> lore      ok
+[14/43] q014      lore -> lore      ok
+[15/43] q015  timeline -> lore      MISS
+[16/43] q016      lore -> lore      ok
+[17/43] q017      lore -> lore      ok
+[18/43] q018  timeline -> lore      MISS
+[19/43] q019      lore -> lore      ok
+[20/43] q020      lore -> lore      ok
+[21/43] q021      lore -> lore      ok
+[22/43] q022      lore -> lore      ok
+[23/43] q023      lore -> lore      ok
+[24/43] q024      lore -> lore      ok
+[25/43] q025      lore -> lore      ok
+[26/43] q026      lore -> lore      ok
+[27/43] q027      lore -> lore      ok
+[28/43] q028      lore -> lore      ok
+[29/43] q029      lore -> lore      ok
+[30/43] q030 character -> lore      MISS
+[31/43] q031      lore -> lore      ok
+[32/43] q032      lore -> lore      ok
+[33/43] q033  timeline -> lore      MISS
+[34/43] q034  timeline -> lore      MISS
+[35/43] q035  timeline -> lore      MISS
+[36/43] q036  timeline -> lore      MISS
+[37/43] q037  timeline -> lore      MISS
+[38/43] q038  timeline -> lore      MISS
+[39/43] q039 character -> lore      MISS
+[40/43] q040 character -> lore      MISS
+[41/43] q041 character -> lore      MISS
+[42/43] q042 character -> lore      MISS
+[43/43] q043      lore -> lore      ok
+
+=== Accuracy ===
+route correct:          27/43 = 62.8%
+route + args correct:   27/43 = 62.8%
+
+=== Confusion matrix (rows = label, columns = router) ===
+                  lore   timeline  character
+lore                26          0          0
+timeline             8          0          0
+character            8          0          1
+
+=== Misroutes (16) ===
+q006 [character -> lore] How are Thor and Loki related?
+   args: {'question': 'How are Thor and Loki related?'}   fallback: router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q007 [character -> lore] What is Red Guardian to Yelena?
+   args: {'question': 'What is Red Guardian to Yelena?'}   fallback: router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q008 [character -> lore] Who is Franklin Richards?
+   args: {'question': 'Who is Franklin Richards?'}   fallback: router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q015 [timeline -> lore] What has Bucky been up to since Endgame?
+   args: {'question': 'What has Bucky been up to since Endgame?'}   fallback: router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q018 [timeline -> lore] What happened to Kang after Quantumania?
+   args: {'question': 'What happened to Kang after Quantumania?'}   fallback: router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q030 [character -> lore] who's the guy in the metal mask the new avengers movie is named after
+   args: {'question': "who's the guy in the metal mask the new avengers movie is named after"}   fallback: router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q033 [timeline -> lore] What came out after Avengers: Endgame?
+   args: {'question': 'What came out after Avengers: Endgame?'}   fallback: router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q034 [timeline -> lore] What should I watch before Avengers: Doomsday?
+   args: {'question': 'What should I watch before Avengers: Doomsday?'}   fallback: router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q035 [timeline -> lore] Which came out first, Black Widow or Shang-Chi?
+   args: {'question': 'Which came out first, Black Widow or Shang-Chi?'}   fallback: router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q036 [timeline -> lore] What has Sam Wilson done since The Falcon and The Winter Soldier?
+   args: {'question': 'What has Sam Wilson done since The Falcon and The Winter Soldier?'}   fallback: router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q037 [timeline -> lore] what movies came out between infinity war and endgame
+   args: {'question': 'what movies came out between infinity war and endgame'}   fallback: router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q038 [timeline -> lore] What was the last release before The Fantastic Four: First Steps?
+   args: {'question': 'What was the last release before The Fantastic Four: First Steps?'}   fallback: router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q039 [character -> lore] Who is America Chavez?
+   args: {'question': 'Who is America Chavez?'}   fallback: router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q040 [character -> lore] Who's the guy with the metal arm?
+   args: {'question': "Who's the guy with the metal arm?"}   fallback: router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q041 [character -> lore] Tell me about M'Baku
+   args: {'question': "Tell me about M'Baku"}   fallback: router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q042 [character -> lore] who is he who remains
+   args: {'question': 'who is he who remains'}   fallback: router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+
+=== Right tool, wrong args (0) ===
+
+=== Fallbacks (39) ===
+q005 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q006 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q007 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q008 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q009 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q010 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q011 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q012 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q013 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q014 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q015 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q016 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q017 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q018 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q019 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q020 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q021 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q022 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q023 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q024 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q025 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q026 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q027 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q028 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q029 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q030 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q031 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q032 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q033 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q034 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q035 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q036 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q037 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q038 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q039 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q040 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q041 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q042 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+q043 router call failed: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+
+=== Latency (warm) ===
+p50: 77 ms   max: 1026 ms
