@@ -5,7 +5,7 @@ from pathlib import Path
 import logging
 
 from tools import character_lookup, lore_search, timeline
-from llm import LLM_ERRORS, chat
+from llm import LLM_ERRORS, chat, LLMRefused, LLMUnavailable
 
 
 #Constants
@@ -107,6 +107,10 @@ def run(decision: dict, question: str) -> list:
 def route(question: str) -> dict:
     try:
         raw = ask_router(question)
+    except LLMUnavailable:
+        raise
+    except LLMRefused:                                  
+        return fallback(question, "router refused")      
     except (*LLM_ERRORS, KeyError) as e:
         return fallback(question, f"router call failed: {e}")
     return parse_decision(raw, question)

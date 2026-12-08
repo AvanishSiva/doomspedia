@@ -11,6 +11,7 @@ from pathlib import Path
 
 import anthropic
 import httpx
+import time
 from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
@@ -21,6 +22,9 @@ OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:7b")
 ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-haiku-5-5")
 ANSWER_EFFORT = os.environ.get("ANSWER_EFFORT", "low")
 MAX_TOKENS = 2048
+LLM_TIMEOUT = float(os.environ.get("LLM_TIMEOUT", "10"))       
+LLM_MAX_RETRIES = int(os.environ.get("LLM_MAX_RETRIES", "2"))  
+LLM_DEADLINE = float(os.environ.get("LLM_DEADLINE", "15")) 
 
 MODEL = ANTHROPIC_MODEL if PROVIDER == "anthropic" else OLLAMA_MODEL
 
@@ -29,11 +33,20 @@ HAIKU_PRICES = {"input": 0.10, "output": 0.50, "cache_write": 0.125, "cache_read
 PRICE_PER_MTOK = HAIKU_PRICES if PROVIDER == "anthropic" else dict.fromkeys(HAIKU_PRICES, 0.0)
 USAGE_KEYS = ("input_tokens", "output_tokens", "cache_write_tokens", "cache_read_tokens")
 
-# Callers catch these to fall back (router) or return 503 (API), whichever provider is live.
-LLM_ERRORS = (httpx.HTTPError, anthropic.APIError)
-
-# Token counts from every chat() call since the last reset_usage(); used by the evals for $ per Ask.
 _usage_log: list[dict] = []
+
+
+class LLMUnavailable(Exception):
+    """The provider is down, overloaded or rate-limiting us, and retries ran out. 8.5 serves cache-only."""
+
+class LLMRefused(Exception):
+    """The model declined to answer (stop_reason == "refusal"). Callers turn it into "I don't know"."""
+
+    def __init__(self, usage: dict):
+        super().__init__("model refused")
+        self.usage = usage
+
+LLM_ERRORS = (LLMUnavailable, httpx.HTTPError, anthropic.APIError)
 
 
 def reset_usage() -> None:
@@ -59,12 +72,16 @@ def chat(system: str, messages: list[dict], schema: dict | None = None) -> tuple
     With a schema (the router): the reply is JSON matching it, and thinking is off.
     Without one (answers): plain text at ANSWER_EFFORT.
     """
-    if PROVIDER == "anthropic":
-        text, usage = _anthropic(system, messages, schema)
-    elif PROVIDER == "ollama":
-        text, usage = _ollama(system, messages, schema)
-    else:
-        raise ValueError(f"Unknown LLM_PROVIDER {PROVIDER!r}: use 'ollama' or 'anthropic'")
+    try:
+        if PROVIDER == "anthropic":
+            text, usage = _anthropic(system, messages, schema)
+        elif PROVIDER == "ollama":
+            text, usage = _ollama(system, messages, schema)
+        else:
+            raise ValueError(f"Unknown LLM_PROVIDER {PROVIDER!r}: use 'ollama' or 'anthropic'")
+    except LLMRefused as e:
+        _usage_log.append(e.usage)  
+        raise
     _usage_log.append(usage)
     return text, usage
 
@@ -74,8 +91,16 @@ def _ollama(system: str, messages: list[dict], schema: dict | None) -> tuple[str
     body = {"model": OLLAMA_MODEL, "stream": False, "options": {"temperature": 0}, "messages": full}
     if schema:
         body["format"] = schema
-    resp = httpx.post(f"{OLLAMA_URL}/api/chat", json=body, timeout=300)
-    resp.raise_for_status()
+
+    try:
+        resp = httpx.post(f"{OLLAMA_URL}/api/chat", json=body, timeout=300)
+        resp.raise_for_status()
+    except httpx.TransportError as e:  # not running, connection refused, timed out
+        raise LLMUnavailable(f"Ollama unreachable: {e!r}") from e
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code >= 500:
+            raise LLMUnavailable(f"Ollama returned {e.response.status_code}") from e
+        raise
     data = resp.json()
     usage = {"input_tokens": data.get("prompt_eval_count", 0), "output_tokens": data.get("eval_count", 0)}
     return data["message"]["content"].strip(), usage
@@ -83,7 +108,33 @@ def _ollama(system: str, messages: list[dict], schema: dict | None) -> tuple[str
 
 @lru_cache(maxsize=1)
 def _client() -> anthropic.Anthropic:
-    return anthropic.Anthropic()
+    return anthropic.Anthropic(timeout=LLM_TIMEOUT, max_retries=0)
+
+def _retry_after(error: anthropic.APIStatusError) -> float | None:
+    try:
+        return float(error.response.headers.get("retry-after"))
+    except (TypeError, ValueError):
+        return None
+
+def _create_with_deadline(kwargs: dict):
+    deadline = time.monotonic() + LLM_DEADLINE
+    for attempt in range(LLM_MAX_RETRIES + 1):
+        remaining = deadline - time.monotonic()
+        try:
+            client = _client().with_options(timeout=min(LLM_TIMEOUT, remaining))
+            return client.messages.create(**kwargs)
+        except anthropic.APIConnectionError as e:  
+            error, wait = e, 0.5 * 2 ** attempt
+        except anthropic.APIStatusError as e:
+            if e.status_code != 429 and e.status_code < 500:
+                raise
+            asked = _retry_after(e)
+            error, wait = e, asked if asked is not None else 0.5 * 2 ** attempt
+
+        remaining = deadline - time.monotonic()
+        if attempt == LLM_MAX_RETRIES or wait >= remaining:
+            raise LLMUnavailable(f"gave up after {attempt + 1} attempt(s): {error}") from error
+        time.sleep(wait)
 
 
 def _anthropic(system: str, messages: list[dict], schema: dict | None) -> tuple[str, dict]:
@@ -98,7 +149,8 @@ def _anthropic(system: str, messages: list[dict], schema: dict | None) -> tuple[
     else:
         kwargs["output_config"] = {"effort": ANSWER_EFFORT}
 
-    resp = _client().messages.create(**kwargs)
+    resp = _create_with_deadline(kwargs)
+
     text = "".join(block.text for block in resp.content if block.type == "text")
     u = resp.usage
     usage = {
@@ -107,4 +159,6 @@ def _anthropic(system: str, messages: list[dict], schema: dict | None) -> tuple[
         "cache_write_tokens": u.cache_creation_input_tokens or 0,
         "cache_read_tokens": u.cache_read_input_tokens or 0,
     }
+    if resp.stop_reason == "refusal":
+        raise LLMRefused(usage)
     return text.strip(), usage

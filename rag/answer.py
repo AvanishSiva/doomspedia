@@ -7,7 +7,7 @@ from pathlib import Path
 import time
 
 from search import search
-from llm import chat
+from llm import chat, LLMRefused
 
 DONT_KNOW = "I don't know based on the provided sources."
 CITATION = re.compile(r"\[(\d+)\]")
@@ -40,7 +40,10 @@ def ask_llm(question: str, context: str) -> str:
 
     prompt = load_prompt(PROMPT_VERSION).format(sources=context, question=question, dont_know=DONT_KNOW)
 
-    text, _usage = chat(SYSTEM_MESSAGE, [{"role": "user", "content": prompt}])
+    try:
+        text, _usage = chat(SYSTEM_MESSAGE, [{"role": "user", "content": prompt}])
+    except LLMRefused as e:
+        return DONT_KNOW 
     return text
 
 def map_citations(text: str, hits) -> tuple[list[dict], list[int]]:
