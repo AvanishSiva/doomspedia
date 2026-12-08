@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 import time, httpx, os
 from fastapi.responses import JSONResponse
@@ -10,7 +10,11 @@ from search import EMBED_MODEL
 
 from llm import LLM_ERRORS, MODEL, OLLAMA_MODEL, PROVIDER
 
+from datetime import datetime, timezone
+from limits import DAILY_LIMIT, InMemoryStore, check_limit
+
 app = FastAPI(title="Doomespedia API")
+store = InMemoryStore()
 
 #Base Models
 
@@ -57,7 +61,12 @@ class AskResponse(BaseModel):
 #Endpoints
 
 @app.post('/ask', response_model=AskResponse)
-def ask(request: AskRequest) -> AskResponse:
+def ask(request: AskRequest, http: Request, x_recruiter_token: str | None = Header(default = None)) -> AskResponse:
+
+    limit = check_limit(store, ip=client_ip(http), token=x_recruiter_token)
+    if not limit.allowed:
+        return limited_response(limit.reset_at)
+
     start_timer = time.perf_counter()
     try:
         result = graph_ask(request.question, after=request.after)
@@ -140,3 +149,24 @@ def check_llm() -> dict:
         ok = bool(os.environ.get("ANTHROPIC_API_KEY"))
         return {"ok": ok, "provider": PROVIDER, "model": MODEL, **({} if ok else {"error": "ANTHROPIC_API_KEY not set"})}
     return {"ok": True, "provider": PROVIDER, "model": MODEL}
+
+def limited_response(reset_at) -> JSONResponse:
+    seconds = max(int((reset_at - datetime.now(timezone.utc)).total_seconds()), 1)
+    return JSONResponse(
+        status_code=429,
+        headers={"Retry-After": str(seconds)},
+        content={
+            "limited": True,
+            "message": f"You've used today's {DAILY_LIMIT} free questions. Come back after the reset, ",
+            "reset_at": reset_at.isoformat(),
+        },
+    )
+
+def client_ip(http: Request) -> str:
+    """The caller's IP, for the daily limit.
+
+    TODO(#9): behind API Gateway/CloudFront this is the proxy's IP, so everyone would share one
+    counter. Use the platform's source IP instead (on Lambda: event requestContext.http.sourceIp).
+    Never trust X-Forwarded-For from the client: anyone can set it.
+    """
+    return http.client.host if http.client else "unknown"
