@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import api  # noqa: E402
+import cache  # noqa: E402
 import limits  # noqa: E402
 
 TOKEN = "test-recruiter-token"
@@ -27,6 +28,9 @@ def client(monkeypatch):
     monkeypatch.setattr(api, "graph_ask", stub_graph_ask)
     monkeypatch.setattr(api, "store", limits.InMemoryStore())  # fresh counters for every test
     monkeypatch.setattr(limits, "RECRUITER_TOKENS", [TOKEN])
+    # Keep the real answer cache out of it: no Qdrant, no embeddings, nothing written.
+    monkeypatch.setattr(cache, "lookup", lambda question, after, verify=True: (None, None))
+    monkeypatch.setattr(cache, "store", lambda *args, **kwargs: None)
     return TestClient(api.app)
 
 def ask(client, headers=None):

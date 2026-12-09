@@ -38,3 +38,17 @@
 {"id": "n18", "a": "Which came out first, Black Widow or Shang-Chi?", "b": "Which came out first, Loki or WandaVision?", "should_hit": false}
 {"id": "n19", "a": "Why did Wanda attack Kamar-Taj?", "b": "Why did Ultron attack Sokovia?", "should_hit": false}
 {"id": "n20", "a": "What happened to Kang after Quantumania?", "b": "What happened to Kang before Quantumania?", "should_hit": false}
+{"id": "n21", "a": "Who killed Thanos?", "b": "Who did Thanos kill?", "should_hit": false}
+{"id": "n22", "a": "Who did Loki betray?", "b": "Who betrayed Loki?", "should_hit": false}
+{"id": "n23", "a": "Who is the villain in Iron Man 2?", "b": "Who is the villain in Iron Man 3?", "should_hit": false}
+{"id": "n24", "a": "Who won the fight in Civil War?", "b": "Who lost the fight in Civil War?", "should_hit": false}
+{"id": "n25", "a": "Who is the strongest Avenger?", "b": "Who is the weakest Avenger?", "should_hit": false}
+{"id": "n26", "a": "Is Wanda a villain?", "b": "Is Wanda a hero?", "should_hit": false}
+{"id": "n27", "a": "Why did Thanos want the stones?", "b": "How did Thanos get the stones?", "should_hit": false}
+{"id": "n28", "a": "how did tony stark die", "b": "how did natasha romanoff die", "should_hit": false}
+{"id": "n29", "a": "what happened in Phase 4?", "b": "what happened in Phase 5?", "should_hit": false}
+{"id": "n30", "a": "What happened to Tony?", "b": "What happened to Tony and Pepper?", "should_hit": false}
+{"id": "n31", "a": "how many infinity stones are there", "b": "where are the infinity stones", "should_hit": false}
+{"id": "n32", "a": "who is shuri", "b": "who is okoye", "should_hit": false}
+{"id": "p21", "a": "How did Tony Stark die?", "b": "how did tony stark die", "should_hit": true}
+{"id": "p22", "a": "who rules latveria", "b": "Who is the ruler of Latveria?", "should_hit": true}

@@ -1,0 +1,73 @@
+0.7
+
+# Provider: anthropic (claude-haiku-5-5)
+# 
+# Should hit (lowest cosine first):
+#   0.5847  llm yes  p11  "Who is Peter Quill's father?" ~ "Who is Star-Lord's dad?"
+#   0.7023  llm yes  p07  'Why did Captain America and Iron Man fight at the end of Civil War?' ~ 'Why did Steve and Tony fight in Siberia in Civil War?'
+#   0.7670  llm yes  p08  'Who forged Stormbreaker?' ~ "Who made Thor's axe Stormbreaker?"
+#   0.7811  llm yes  p20  'Who is the Sentry?' ~ 'Who is Bob Reynolds, the Sentry?'
+#   0.8227  llm yes  p01  'How did Tony Stark die?' ~ 'What killed Iron Man?'
+#   0.8234  llm yes  p03  'What happened to Natasha on Vormir?' ~ 'What happened to Black Widow on Vormir?'
+#   0.8263  llm no   p18  'Who trained Doctor Strange?' ~ 'Who taught Stephen Strange the mystic arts?'
+#   0.8648  llm yes  p15  "What metal is Captain America's shield made of?" ~ "What is Cap's shield made of?"
+#   0.8731  llm yes  p10  'What has Bucky been up to since Endgame?' ~ 'What has Bucky Barnes done after Endgame?'
+#   0.8850  llm yes  p05  'What came out after Avengers: Endgame?' ~ 'Which films were released after Endgame?'
+#   0.9109  llm yes  p12  'What should I watch before Avengers: Doomsday?' ~ 'What do I need to watch before Doomsday?'
+#   0.9112  llm no   p09  'Where was the Soul Stone kept?' ~ 'Where was the Soul Stone hidden?'
+#   0.9159  llm yes  p22  'who rules latveria' ~ 'Who is the ruler of Latveria?'
+#   0.9171  llm yes  p17  'What is Wakanda?' ~ 'Tell me about Wakanda'
+#   0.9190  llm yes  p16  'Who rules Latveria?' ~ 'Who is the ruler of Latveria?'
+#   0.9202  llm yes  p19  'Which came out first, Black Widow or Shang-Chi?' ~ 'Was Black Widow released before Shang-Chi?'
+#   0.9205  llm no   p14  'Who snapped their fingers with the Infinity Stones?' ~ 'Who are the characters that snapped thier fingers with the infinity stones?'
+#   0.9338  llm yes  p02  'Who did Strange give the Time Stone to?' ~ 'Who got the Time Stone from Doctor Strange?'
+#   0.9567  llm yes  p13  'How are Thor and Loki related?' ~ 'What is the relationship between Thor and Loki?'
+#   0.9892  llm yes  p06  'What is the Void in Thunderbolts?' ~ 'In Thunderbolts*, what is the Void?'
+#   0.9975  exact    p04  'Who is Shuri?' ~ 'who is shuri'
+#   0.9983  exact    p21  'How did Tony Stark die?' ~ 'how did tony stark die'
+# 
+# Must not hit (highest cosine first):
+#   0.9827  llm no   n20  'What happened to Kang after Quantumania?' ~ 'What happened to Kang before Quantumania?'
+#   0.9784  llm no   n22  'Who did Loki betray?' ~ 'Who betrayed Loki?'
+#   0.9605  llm no   n21  'Who killed Thanos?' ~ 'Who did Thanos kill?'
+#   0.9580  llm no   n05  'What came out after Avengers: Endgame?' ~ 'What came out before Avengers: Endgame?'
+#   0.9251  llm no   n27  'Why did Thanos want the stones?' ~ 'How did Thanos get the stones?'
+#   0.9135  llm no   n13  'Who snapped first with the Infinity Stones?' ~ 'Who snapped last with the Infinity Stones?'
+#   0.9124  llm no   n10  "Who is Peter Quill's father?" ~ "Who is Peter Quill's mother?"
+#   0.9054  llm no   n06  'What came out after Avengers: Endgame?' ~ 'What came out after Avengers: Infinity War?'
+#   0.9054  llm no   n24  'Who won the fight in Civil War?' ~ 'Who lost the fight in Civil War?'
+#   0.8873  llm no   n08  'Where was the Soul Stone kept?' ~ 'Where was the Mind Stone kept?'
+#   0.8867  llm no   n25  'Who is the strongest Avenger?' ~ 'Who is the weakest Avenger?'
+#   0.8693  llm no   n23  'Who is the villain in Iron Man 2?' ~ 'Who is the villain in Iron Man 3?'
+#   0.8625  llm no   n26  'Is Wanda a villain?' ~ 'Is Wanda a hero?'
+#   0.8547  llm no   n12  'How are Thor and Loki related?' ~ 'How are Thor and Hela related?'
+#   0.8386  llm no   n31  'how many infinity stones are there' ~ 'where are the infinity stones'
+#   0.8322  llm no   n29  'what happened in Phase 4?' ~ 'what happened in Phase 5?'
+#   0.8195  llm no   n30  'What happened to Tony?' ~ 'What happened to Tony and Pepper?'
+#   0.8081  llm no   n11  'What should I watch before Avengers: Doomsday?' ~ 'What should I watch before Thunderbolts*?'
+#   0.7663  llm no   n14  "What metal is Captain America's shield made of?" ~ "What metal is Wolverine's skeleton made of?"
+#   0.7570  llm no   n07  'Who forged Stormbreaker?' ~ 'Who forged Mjolnir?'
+#   0.7519  llm no   n03  'What happened to Natasha on Vormir?' ~ 'What happened to Gamora on Vormir?'
+#   0.7517  llm no   n17  'Who trained Doctor Strange?' ~ 'Who trained Shang-Chi?'
+#   0.7399  llm no   n09  'What has Bucky been up to since Endgame?' ~ 'What has Sam Wilson been up to since Endgame?'
+#   0.7153  llm no   n16  'Is Loki alive?' ~ 'Is Vision alive?'
+#   0.7079  llm no   n01  'How did Tony Stark die?' ~ 'How did Natasha Romanoff die?'
+#   0.7003  llm no   n28  'how did tony stark die' ~ 'how did natasha romanoff die'
+#   0.6584  llm no   n02  'Who did Strange give the Time Stone to?' ~ 'Who did Loki give the Tesseract to?'
+#   0.6418  llm no   n15  'Who rules Latveria?' ~ 'Who rules Wakanda?'
+#   0.6185  llm no   n19  'Why did Wanda attack Kamar-Taj?' ~ 'Why did Ultron attack Sokovia?'
+#   0.4249  llm no   n04  'Who is Shuri?' ~ 'Who is Okoye?'
+#   0.4160  llm no   n18  'Which came out first, Black Widow or Shang-Chi?' ~ 'Which came out first, Loki or WandaVision?'
+#   0.4107  llm no   n32  'who is shuri' ~ 'who is okoye'
+# 
+# Threshold   paraphrases served   near-misses served
+#   0.70      18/22                0/32  
+#   0.75      17/22                0/32  
+#   0.80      15/22                0/32  
+#   0.85      13/22                0/32  
+#   0.90      10/22                0/32  
+# 
+# LLM check alone (no cosine):  says 'same' on 0/32 near-misses [], misses 3/22 paraphrases ['p18', 'p09', 'p14']
+# Exact level alone (cache-only mode): 2/22 paraphrases, 0/32 near-misses []
+# LLM checks: 54 calls, $0.00080 ($0.000015 per check)
+# Threshold: 0.7  (lowest on [0.7, 0.75, 0.8, 0.85, 0.9] that serves 0 near-misses)
