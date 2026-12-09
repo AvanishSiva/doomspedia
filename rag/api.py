@@ -13,8 +13,16 @@ from llm import LLM_ERRORS, MODEL, OLLAMA_MODEL, PROVIDER
 from datetime import datetime, timezone
 from limits import DAILY_LIMIT, InMemoryStore, check_limit
 
+import logging
+import cache
+
 app = FastAPI(title="Doomespedia API")
 store = InMemoryStore()
+log = logging.getLogger("api")
+try:
+    cache.ensure_cache_collection()
+except Exception as e: 
+    log.warning("could not create the answer cache collection: %r", e)
 
 #Base Models
 
@@ -25,7 +33,6 @@ class AskRequest(BaseModel):
         ge = 1,
         description = "Only consider chunks with release_order >= this value"
     )
-
 class Citation(BaseModel):
     n : int
     page_title : str | None
@@ -54,6 +61,7 @@ class AskResponse(BaseModel):
     citations: list[Citation]
     chunks: list[Chunk]
     timings_ms: Timings
+    cached: bool = False
 
 
 
@@ -68,6 +76,24 @@ def ask(request: AskRequest, http: Request, x_recruiter_token: str | None = Head
         return limited_response(limit.reset_at)
 
     start_timer = time.perf_counter()
+
+    try:
+        hit, vector = cache.lookup(request.question, request.after)
+    except Exception as e:
+        log.warning("cache lookup failed: %r", e)
+        hit, vector = None, None
+
+    if hit:
+        return AskResponse(
+            answer=hit["answer"],
+            cached=True,
+            tool=hit["tool"],
+            citations=[Citation(**c) for c in hit["citations"]],
+            chunks=[],
+            timings_ms=Timings(route=0, retrieve=0, generate=0,
+                               total=round((time.perf_counter() - start_timer) * 1000)),
+        )
+
     try:
         result = graph_ask(request.question, after=request.after)
     except LLM_ERRORS as e:
@@ -95,6 +121,13 @@ def ask(request: AskRequest, http: Request, x_recruiter_token: str | None = Head
         )
         for c in result["citations"]
     ]
+
+    if vector is not None and not result.get("dont_know"):
+        try:
+            cache.store(request.question, request.after, vector, result["answer"],
+                        [c.model_dump() for c in citations], result["tool"])
+        except Exception as e:
+            log.warning("cache store failed: %r", e)
 
     timings = result["timings"]
     return AskResponse(

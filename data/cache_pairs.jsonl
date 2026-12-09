@@ -1,0 +1,40 @@
+{"id": "p01", "a": "How did Tony Stark die?", "b": "What killed Iron Man?", "should_hit": true}
+{"id": "p02", "a": "Who did Strange give the Time Stone to?", "b": "Who got the Time Stone from Doctor Strange?", "should_hit": true}
+{"id": "p03", "a": "What happened to Natasha on Vormir?", "b": "What happened to Black Widow on Vormir?", "should_hit": true}
+{"id": "p04", "a": "Who is Shuri?", "b": "who is shuri", "should_hit": true}
+{"id": "p05", "a": "What came out after Avengers: Endgame?", "b": "Which films were released after Endgame?", "should_hit": true}
+{"id": "p06", "a": "What is the Void in Thunderbolts?", "b": "In Thunderbolts*, what is the Void?", "should_hit": true}
+{"id": "p07", "a": "Why did Captain America and Iron Man fight at the end of Civil War?", "b": "Why did Steve and Tony fight in Siberia in Civil War?", "should_hit": true}
+{"id": "p08", "a": "Who forged Stormbreaker?", "b": "Who made Thor's axe Stormbreaker?", "should_hit": true}
+{"id": "p09", "a": "Where was the Soul Stone kept?", "b": "Where was the Soul Stone hidden?", "should_hit": true}
+{"id": "p10", "a": "What has Bucky been up to since Endgame?", "b": "What has Bucky Barnes done after Endgame?", "should_hit": true}
+{"id": "p11", "a": "Who is Peter Quill's father?", "b": "Who is Star-Lord's dad?", "should_hit": true}
+{"id": "p12", "a": "What should I watch before Avengers: Doomsday?", "b": "What do I need to watch before Doomsday?", "should_hit": true}
+{"id": "p13", "a": "How are Thor and Loki related?", "b": "What is the relationship between Thor and Loki?", "should_hit": true}
+{"id": "p14", "a": "Who snapped their fingers with the Infinity Stones?", "b": "Who are the characters that snapped thier fingers with the infinity stones?", "should_hit": true}
+{"id": "p15", "a": "What metal is Captain America's shield made of?", "b": "What is Cap's shield made of?", "should_hit": true}
+{"id": "p16", "a": "Who rules Latveria?", "b": "Who is the ruler of Latveria?", "should_hit": true}
+{"id": "p17", "a": "What is Wakanda?", "b": "Tell me about Wakanda", "should_hit": true}
+{"id": "p18", "a": "Who trained Doctor Strange?", "b": "Who taught Stephen Strange the mystic arts?", "should_hit": true}
+{"id": "p19", "a": "Which came out first, Black Widow or Shang-Chi?", "b": "Was Black Widow released before Shang-Chi?", "should_hit": true}
+{"id": "p20", "a": "Who is the Sentry?", "b": "Who is Bob Reynolds, the Sentry?", "should_hit": true}
+{"id": "n01", "a": "How did Tony Stark die?", "b": "How did Natasha Romanoff die?", "should_hit": false}
+{"id": "n02", "a": "Who did Strange give the Time Stone to?", "b": "Who did Loki give the Tesseract to?", "should_hit": false}
+{"id": "n03", "a": "What happened to Natasha on Vormir?", "b": "What happened to Gamora on Vormir?", "should_hit": false}
+{"id": "n04", "a": "Who is Shuri?", "b": "Who is Okoye?", "should_hit": false}
+{"id": "n05", "a": "What came out after Avengers: Endgame?", "b": "What came out before Avengers: Endgame?", "should_hit": false}
+{"id": "n06", "a": "What came out after Avengers: Endgame?", "b": "What came out after Avengers: Infinity War?", "should_hit": false}
+{"id": "n07", "a": "Who forged Stormbreaker?", "b": "Who forged Mjolnir?", "should_hit": false}
+{"id": "n08", "a": "Where was the Soul Stone kept?", "b": "Where was the Mind Stone kept?", "should_hit": false}
+{"id": "n09", "a": "What has Bucky been up to since Endgame?", "b": "What has Sam Wilson been up to since Endgame?", "should_hit": false}
+{"id": "n10", "a": "Who is Peter Quill's father?", "b": "Who is Peter Quill's mother?", "should_hit": false}
+{"id": "n11", "a": "What should I watch before Avengers: Doomsday?", "b": "What should I watch before Thunderbolts*?", "should_hit": false}
+{"id": "n12", "a": "How are Thor and Loki related?", "b": "How are Thor and Hela related?", "should_hit": false}
+{"id": "n13", "a": "Who snapped first with the Infinity Stones?", "b": "Who snapped last with the Infinity Stones?", "should_hit": false}
+{"id": "n14", "a": "What metal is Captain America's shield made of?", "b": "What metal is Wolverine's skeleton made of?", "should_hit": false}
+{"id": "n15", "a": "Who rules Latveria?", "b": "Who rules Wakanda?", "should_hit": false}
+{"id": "n16", "a": "Is Loki alive?", "b": "Is Vision alive?", "should_hit": false}
+{"id": "n17", "a": "Who trained Doctor Strange?", "b": "Who trained Shang-Chi?", "should_hit": false}
+{"id": "n18", "a": "Which came out first, Black Widow or Shang-Chi?", "b": "Which came out first, Loki or WandaVision?", "should_hit": false}
+{"id": "n19", "a": "Why did Wanda attack Kamar-Taj?", "b": "Why did Ultron attack Sokovia?", "should_hit": false}
+{"id": "n20", "a": "What happened to Kang after Quantumania?", "b": "What happened to Kang before Quantumania?", "should_hit": false}
