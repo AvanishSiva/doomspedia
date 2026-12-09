@@ -1,3 +1,5 @@
+from functools import lru_cache
+
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams, PayloadSchemaType, PointStruct
 import os, sys, json, time, httpx
@@ -18,7 +20,17 @@ BATCH_SIZE = 32
 EMBED_MODEL = "nomic-embed-text"
 DOC_PREFIX = "search_document: "
 
+@lru_cache(maxsize=1)
 def get_client():
+    url = os.environ.get("QDRANT_URL")
+    if url:
+        return QdrantClient(url=url, api_key=os.environ.get("QDRANT_API_KEY"))
+    from corpus import load_corpus  # here, not at the top: corpus imports load
+    return load_corpus()
+
+
+def server_client() -> QdrantClient:
+    """Ingest always writes to the real server, never to the embedded copy get_client() may return."""
     return QdrantClient(os.environ.get("QDRANT_URL", "http://localhost:6333"))
 
 
@@ -109,7 +121,7 @@ def embed_and_upsert(client: QdrantClient) -> None:
 
 
 if __name__ == "__main__":
-    client = get_client()
+    client = server_client()
     ensure_collection(client)
     ensure_payload_indexes(client)
     embed_and_upsert(client)

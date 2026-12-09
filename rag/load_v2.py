@@ -11,7 +11,7 @@ from qdrant_client.models import (
     VectorParams,
 )
 
-from load import get_client, load_chunks, CHUNKS_PATH, COLLECTION, VECTOR_SIZE, PAYLOAD_INDEXES
+from load import load_chunks, server_client, CHUNKS_PATH, COLLECTION, VECTOR_SIZE, PAYLOAD_INDEXES
 from fastembed import SparseTextEmbedding
 
 
@@ -67,7 +67,7 @@ def to_point(chunk: dict, dense_vector: list[float], sparse_vector) -> PointStru
     
 
 def main():
-    client = get_client()
+    client = server_client()
     create_v2(client)
 
     chunks = load_chunks(CHUNKS_PATH)

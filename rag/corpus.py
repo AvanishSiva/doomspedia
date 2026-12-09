@@ -20,16 +20,12 @@ from qdrant_client import QdrantClient
 from qdrant_client.models import (Distance, Modifier, PointStruct, SparseVector, SparseVectorParams,
                                   VectorParams)
 
-from load import VECTOR_SIZE
+from load import VECTOR_SIZE, server_client
 from load_v2 import COLLECTION_V2, DENSE, SPARSE
 
 CORPUS_FILE = Path(os.environ.get(
     "CORPUS_FILE", Path(__file__).resolve().parent.parent / "data" / "corpus" / f"{COLLECTION_V2}.jsonl.gz"))
 FORMAT_VERSION = 1
-
-
-def server_client() -> QdrantClient:
-    return QdrantClient(os.environ.get("QDRANT_URL", "http://localhost:6333"))
 
 
 def export(path: Path = CORPUS_FILE) -> int:
