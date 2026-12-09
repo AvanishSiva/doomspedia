@@ -6,7 +6,6 @@ from graph import ask as graph_ask
 
 from load import get_client
 from load_v2 import COLLECTION_V2
-from search import EMBED_MODEL
 
 from llm import LLM_ERRORS, MODEL, OLLAMA_MODEL, PROVIDER, LLMUnavailable, llm_down
 
@@ -175,7 +174,9 @@ def cache_only(request: AskRequest, start_timer: float) -> AskResponse:
 
 @app.get("/health")
 def health_check():
-    checks = {"qdrant": check_qdrant(), "ollama": check_ollama(), "llm": check_llm()}
+    checks = {"qdrant": check_qdrant(), "llm": check_llm()}
+    if PROVIDER == "ollama":
+        checks["ollama"] = check_ollama()    
     ok = all(c["ok"] for c in checks.values())
     return JSONResponse(
         status_code=200 if ok else 503,
@@ -199,7 +200,7 @@ def check_ollama() -> dict:
         r = httpx.get(f"{url}/api/tags", timeout=5)
         r.raise_for_status()
         installed = {m["name"] for m in r.json().get("models", [])}
-        needed = {EMBED_MODEL} | ({OLLAMA_MODEL} if PROVIDER == "ollama" else set())        
+        needed = {OLLAMA_MODEL}        
         missing = [m for m in needed if not any(n == m or n.startswith(m + ":") for n in installed)]
         return {"ok": not missing, "missing_models": missing}
     except Exception as e:

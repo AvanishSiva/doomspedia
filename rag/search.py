@@ -2,11 +2,10 @@
 import argparse
 from functools import lru_cache
 import os, re, sys
-from load import COLLECTION, get_client, EMBED_MODEL, VECTOR_SIZE
+from load import COLLECTION, get_client, VECTOR_SIZE
 from qdrant_client.models import Filter, FieldCondition, MatchValue, Range, FusionQuery, Fusion, Prefetch, SparseVector
-import httpx
 from load_v2 import BM25_MODEL, COLLECTION_V2, DENSE, SPARSE
-from fastembed import SparseTextEmbedding
+from fastembed import SparseTextEmbedding, TextEmbedding
 from fastembed.rerank.cross_encoder import TextCrossEncoder
 
 from collections import Counter
@@ -23,19 +22,30 @@ RERANK_CANDIDATES = 50
 def rerank_model() -> TextCrossEncoder:
     return TextCrossEncoder(model_name=RERANK_MODEL)
 
-def embed_question_dense(question: str) -> list[float]:
-    ollama_url = os.environ.get("OLLAMA_URL", "http://localhost:11434")
-    response = httpx.post(
-        f"{ollama_url}/api/embed",
-        json={"model": EMBED_MODEL, "input": [QUERY_PREFIX + question]},
-        timeout=20
-    )
-    response.raise_for_status()
-    embeddings = response.json()["embeddings"][0]
+DENSE_MODEL = "nomic-ai/nomic-embed-text-v1.5" 
+@lru_cache(maxsize=1)
+def dense_model() -> TextEmbedding:
+    return TextEmbedding(model_name=DENSE_MODEL, cache_dir=os.environ.get("FASTEMBED_CACHE_PATH"))
 
-    if len(embeddings) != VECTOR_SIZE:
-        raise ValueError(f"Expected {VECTOR_SIZE}-dim vector, got {len(embeddings)}.")    
-    return embeddings
+def embed_question_dense(question: str) -> list[float]:
+        vector = next(iter(dense_model().embed([QUERY_PREFIX + question]))).tolist()
+        if len(vector) != VECTOR_SIZE:
+            raise ValueError(f"Expected {VECTOR_SIZE}-dim vector, got {len(vector)}.")
+        return vector
+
+    # OLD QUESTOIN EMBEDDING CODE USING OLLAMA API,
+    # ollama_url = os.environ.get("OLLAMA_URL", "http://localhost:11434")
+    # response = httpx.post(
+    #     f"{ollama_url}/api/embed",
+    #     json={"model": EMBED_MODEL, "input": [QUERY_PREFIX + question]},
+    #     timeout=20
+    # )
+    # response.raise_for_status()
+    # embeddings = response.json()["embeddings"][0]
+
+    # if len(embeddings) != VECTOR_SIZE:
+    #     raise ValueError(f"Expected {VECTOR_SIZE}-dim vector, got {len(embeddings)}.")    
+    # return embeddings
 
 ALT_WORDS = re.compile(r"what if|alternate|variant|multiverse|universe|zombie", re.I)
 
