@@ -211,3 +211,55 @@ def test_broken_cache_still_answers(client, monkeypatch):
     monkeypatch.setattr(cache, "lookup", down)
     r = client.post("/ask", json={"question": "Who rules Latveria?"})
     assert r.status_code == 200 and r.json()["cached"] is False
+
+
+# ---------- cache-only mode: the LLM is down, out of money or rate-limited ----------
+
+def graph_down(question, after=None):
+    raise LLMUnavailable("Anthropic returned 529")
+
+
+def test_llm_down_serves_an_exact_cached_answer(client, monkeypatch):
+    ask(client, "Who rules Latveria?")                      # cached while the LLM worked
+    monkeypatch.setattr(api, "graph_ask", graph_down)
+    monkeypatch.setattr(api, "llm_down", lambda: "Anthropic returned 529")  # breaker open
+    r = client.post("/ask", json={"question": "who rules latveria"})
+    assert r.status_code == 200
+    assert r.json()["degraded"] is True and r.json()["cached"] is True
+    assert r.json()["answer"] == "Doom rules Latveria [1]."
+
+
+def test_llm_down_and_nothing_cached_gives_the_friendly_message(client, monkeypatch):
+    monkeypatch.setattr(api, "graph_ask", graph_down)
+    r = client.post("/ask", json={"question": "Who rules Latveria?"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["degraded"] is True and body["cached"] is False
+    assert body["answer"] == api.RESTING_MESSAGE and body["citations"] == []
+
+
+def test_llm_down_serves_no_paraphrase(client, monkeypatch, mem_cache):
+    ask(client, "Who rules Latveria?")
+    monkeypatch.setattr(api, "graph_ask", graph_down)
+    monkeypatch.setattr(api, "llm_down", lambda: "Anthropic returned 529")  # breaker open
+    body = ask(client, "Who is the ruler of Latveria?")
+    assert body["degraded"] is True and body["answer"] == api.RESTING_MESSAGE
+    assert mem_cache.checks == []   # no LLM check while it's down
+
+
+def test_breaker_open_skips_the_graph(client, monkeypatch):
+    monkeypatch.setattr(api, "llm_down", lambda: "spend limit")
+    body = ask(client, "Who rules Latveria?")
+    assert body["degraded"] is True
+    assert client.graph_calls == []
+
+
+def test_other_llm_errors_still_fail_loudly(client, monkeypatch):
+    import httpx
+
+    def bug(question, after=None):
+        raise httpx.HTTPStatusError("400 bad request", request=httpx.Request("POST", "http://x"),
+                                    response=httpx.Response(400))
+
+    monkeypatch.setattr(api, "graph_ask", bug)
+    assert client.post("/ask", json={"question": "Who rules Latveria?"}).status_code == 503

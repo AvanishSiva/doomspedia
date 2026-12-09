@@ -24,7 +24,10 @@ ANSWER_EFFORT = os.environ.get("ANSWER_EFFORT", "low")
 MAX_TOKENS = 2048
 LLM_TIMEOUT = float(os.environ.get("LLM_TIMEOUT", "10"))       
 LLM_MAX_RETRIES = int(os.environ.get("LLM_MAX_RETRIES", "2"))  
-LLM_DEADLINE = float(os.environ.get("LLM_DEADLINE", "15")) 
+LLM_DEADLINE = float(os.environ.get("LLM_DEADLINE", "15"))
+# After the provider fails, skip it for a while instead of making every request wait out the retries.
+DOWN_COOLDOWN = float(os.environ.get("LLM_DOWN_COOLDOWN", "60"))
+OUT_OF_MONEY_COOLDOWN = float(os.environ.get("LLM_OUT_OF_MONEY_COOLDOWN", "900"))
 
 MODEL = ANTHROPIC_MODEL if PROVIDER == "anthropic" else OLLAMA_MODEL
 
@@ -37,7 +40,11 @@ _usage_log: list[dict] = []
 
 
 class LLMUnavailable(Exception):
-    """The provider is down, overloaded or rate-limiting us, and retries ran out. 8.5 serves cache-only."""
+    """The provider is down, overloaded or rate-limiting us, and retries ran out. /ask serves cache-only."""
+
+
+class LLMOutOfMoney(LLMUnavailable):
+    """A spend limit or billing problem: retrying won't help until someone raises the limit or pays."""
 
 class LLMRefused(Exception):
     """The model declined to answer (stop_reason == "refusal"). Callers turn it into "I don't know"."""
@@ -47,6 +54,27 @@ class LLMRefused(Exception):
         self.usage = usage
 
 LLM_ERRORS = (LLMUnavailable, httpx.HTTPError, anthropic.APIError)
+
+
+# Circuit breaker: while time.monotonic() < _down_until, chat() fails at once with no network call.
+_down_until = 0.0
+_down_reason = ""
+
+
+def reset_breaker() -> None:
+    global _down_until, _down_reason
+    _down_until, _down_reason = 0.0, ""
+
+
+def llm_down() -> str | None:
+    """Why the LLM is being skipped right now, or None if it isn't."""
+    return _down_reason if time.monotonic() < _down_until else None
+
+
+def _trip_breaker(error: LLMUnavailable) -> None:
+    global _down_until, _down_reason
+    cooldown = OUT_OF_MONEY_COOLDOWN if isinstance(error, LLMOutOfMoney) else DOWN_COOLDOWN
+    _down_until, _down_reason = time.monotonic() + cooldown, str(error)
 
 
 def reset_usage() -> None:
@@ -72,6 +100,9 @@ def chat(system: str, messages: list[dict], schema: dict | None = None) -> tuple
     With a schema (the router): the reply is JSON matching it, and thinking is off.
     Without one (answers): plain text at ANSWER_EFFORT.
     """
+    reason = llm_down()
+    if reason:
+        raise LLMUnavailable(f"skipped, the LLM failed recently: {reason}")
     try:
         if PROVIDER == "anthropic":
             text, usage = _anthropic(system, messages, schema)
@@ -80,7 +111,10 @@ def chat(system: str, messages: list[dict], schema: dict | None = None) -> tuple
         else:
             raise ValueError(f"Unknown LLM_PROVIDER {PROVIDER!r}: use 'ollama' or 'anthropic'")
     except LLMRefused as e:
-        _usage_log.append(e.usage)  
+        _usage_log.append(e.usage)
+        raise
+    except LLMUnavailable as e:
+        _trip_breaker(e)
         raise
     _usage_log.append(usage)
     return text, usage
@@ -116,6 +150,27 @@ def _retry_after(error: anthropic.APIStatusError) -> float | None:
     except (TypeError, ValueError):
         return None
 
+# Errors that mean "out of money", where retrying is pointless (docs: api/errors, api/rate-limits):
+#   429 enforced_spend_limit_reached   the usage tier's monthly cap (no retry-after header)
+#   429 contract_spend_limit_reached   a contract's cap
+#   402 billing_error                  payment problem
+#   400 "You have reached your specified (workspace) API usage limits"
+#       a spend limit we set in the Console. It has no error code, so the message is the only sign.
+OUT_OF_MONEY_ERRORS = (anthropic.EnforcedSpendLimitReachedError, anthropic.ContractSpendLimitReachedError,
+                       anthropic.PaymentRequiredError)
+OWN_SPEND_LIMIT_MESSAGES = ("You have reached your specified API usage limits",
+                            "You have reached your specified workspace API usage limits")
+
+
+def _out_of_money(error: anthropic.APIStatusError) -> bool:
+    if isinstance(error, OUT_OF_MONEY_ERRORS) or error.status_code == 402:
+        return True
+    body = error.body if isinstance(error.body, dict) else {}
+    detail = body.get("error") if isinstance(body.get("error"), dict) else body
+    message = str(detail.get("message", ""))
+    return error.status_code == 400 and message.startswith(OWN_SPEND_LIMIT_MESSAGES)
+
+
 def _create_with_deadline(kwargs: dict):
     deadline = time.monotonic() + LLM_DEADLINE
     for attempt in range(LLM_MAX_RETRIES + 1):
@@ -126,6 +181,8 @@ def _create_with_deadline(kwargs: dict):
         except anthropic.APIConnectionError as e:  
             error, wait = e, 0.5 * 2 ** attempt
         except anthropic.APIStatusError as e:
+            if _out_of_money(e):
+                raise LLMOutOfMoney(f"spend limit or billing: {e}") from e
             if e.status_code != 429 and e.status_code < 500:
                 raise
             asked = _retry_after(e)

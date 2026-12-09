@@ -118,3 +118,48 @@ def test_router_passes_outage_up_instead_of_falling_back(monkeypatch):
     monkeypatch.setattr(router, "ask_router", down)
     with pytest.raises(llm.LLMUnavailable):
         router.route("Who is Shuri?")
+
+
+# ---------- out of money: no retries, and the breaker ----------
+
+def error_response(status: int, error_type: str, message: str, code: str | None = None) -> httpx.Response:
+    error = {"type": error_type, "message": message}
+    if code:
+        error["details"] = {"error_code": code}
+    return httpx.Response(status, json={"type": "error", "error": error})
+
+
+@pytest.mark.parametrize("response", [
+    error_response(429, "rate_limit_error", "You have reached your API usage limits: ...",
+                   "enforced_spend_limit_reached"),   # the usage tier's monthly cap
+    error_response(400, "invalid_request_error",
+                   "You have reached your specified API usage limits. You will regain access on 2027-01-01."),
+    error_response(400, "invalid_request_error",
+                   "You have reached your specified workspace API usage limits. You will regain access soon."),
+    error_response(402, "billing_error", "There is an issue with your billing."),
+], ids=["tier-cap-429", "own-limit-400", "workspace-limit-400", "billing-402"])
+def test_spend_limit_gives_up_at_once(fake_anthropic, response):
+    fake_anthropic += [response]
+    with pytest.raises(llm.LLMOutOfMoney):
+        llm.chat("system", [{"role": "user", "content": "q"}])
+    assert len(fake_anthropic.calls) == 1  # no retries: they can't succeed
+
+
+def test_breaker_skips_the_llm_after_a_failure(fake_anthropic):
+    fake_anthropic += [rate_limited(), rate_limited(), rate_limited()]
+    with pytest.raises(llm.LLMUnavailable):
+        llm.chat("system", [{"role": "user", "content": "q"}])
+    assert llm.llm_down()
+
+    with pytest.raises(llm.LLMUnavailable):  # fails at once: no request sent
+        llm.chat("system", [{"role": "user", "content": "q"}])
+    assert len(fake_anthropic.calls) == 3
+
+
+def test_breaker_closes_after_the_cooldown(fake_anthropic, monkeypatch):
+    fake_anthropic += [rate_limited(), rate_limited(), rate_limited(), message("Back [1].")]
+    with pytest.raises(llm.LLMUnavailable):
+        llm.chat("system", [{"role": "user", "content": "q"}])
+    real_now = time.monotonic()
+    monkeypatch.setattr(llm.time, "monotonic", lambda: real_now + llm.DOWN_COOLDOWN + 1)
+    assert llm.chat("system", [{"role": "user", "content": "q"}])[0] == "Back [1]."

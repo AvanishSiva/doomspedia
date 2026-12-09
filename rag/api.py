@@ -8,7 +8,7 @@ from load import get_client
 from load_v2 import COLLECTION_V2
 from search import EMBED_MODEL
 
-from llm import LLM_ERRORS, MODEL, OLLAMA_MODEL, PROVIDER
+from llm import LLM_ERRORS, MODEL, OLLAMA_MODEL, PROVIDER, LLMUnavailable, llm_down
 
 from datetime import datetime, timezone
 from limits import DAILY_LIMIT, InMemoryStore, check_limit
@@ -62,6 +62,11 @@ class AskResponse(BaseModel):
     chunks: list[Chunk]
     timings_ms: Timings
     cached: bool = False
+    degraded: bool = False  # the LLM is unavailable: answers come from the cache only
+
+
+RESTING_MESSAGE = ("Doomspedia's AI is resting right now, so I can only repeat answers I've already given, "
+                   "and this question isn't one of them yet. Please try again later.")
 
 
 
@@ -76,6 +81,10 @@ def ask(request: AskRequest, http: Request, x_recruiter_token: str | None = Head
         return limited_response(limit.reset_at)
 
     start_timer = time.perf_counter()
+
+    # While the LLM is known to be down, don't even try the LLM check: exact matches only.
+    if llm_down():
+        return cache_only(request, start_timer)
 
     try:
         hit, vector = cache.lookup(request.question, request.after)
@@ -96,7 +105,10 @@ def ask(request: AskRequest, http: Request, x_recruiter_token: str | None = Head
 
     try:
         result = graph_ask(request.question, after=request.after)
-    except LLM_ERRORS as e:
+    except LLMUnavailable as e:  # outage, rate limit or spend limit: never an error page
+        log.warning("LLM unavailable, serving cache-only: %r", e)
+        return cache_only(request, start_timer)
+    except LLM_ERRORS as e:  # anything else is a bug (e.g. a 400 from a bad request): keep it loud
         raise HTTPException(status_code=503, detail=f"Model service unavailable: {e}")
 
     total_time = round((time.perf_counter() - start_timer) * 1000)
@@ -144,6 +156,23 @@ def ask(request: AskRequest, http: Request, x_recruiter_token: str | None = Head
     )
 
 
+def cache_only(request: AskRequest, start_timer: float) -> AskResponse:
+    """Degraded mode: an exact cache match (no LLM call), else the friendly resting message. Always 200."""
+    try:
+        hit, _ = cache.lookup(request.question, request.after, verify=False)
+    except Exception as e:
+        log.warning("cache lookup failed in cache-only mode: %r", e)
+        hit = None
+
+    total = round((time.perf_counter() - start_timer) * 1000)
+    timings = Timings(route=0, retrieve=0, generate=0, total=total)
+    if hit:
+        return AskResponse(answer=hit["answer"], tool=hit["tool"], cached=True, degraded=True,
+                           citations=[Citation(**c) for c in hit["citations"]], chunks=[], timings_ms=timings)
+    return AskResponse(answer=RESTING_MESSAGE, tool="none", degraded=True,
+                       citations=[], chunks=[], timings_ms=timings)
+
+
 @app.get("/health")
 def health_check():
     checks = {"qdrant": check_qdrant(), "ollama": check_ollama(), "llm": check_llm()}
@@ -178,6 +207,9 @@ def check_ollama() -> dict:
 
 def check_llm() -> dict:
     # Only checks the key is configured; a real call per health check would cost money.
+    down = llm_down()
+    if down:  # a recent call failed: /ask is serving cache-only until the cooldown ends
+        return {"ok": False, "provider": PROVIDER, "model": MODEL, "error": f"cache-only mode: {down}"}
     if PROVIDER == "anthropic":
         ok = bool(os.environ.get("ANTHROPIC_API_KEY"))
         return {"ok": ok, "provider": PROVIDER, "model": MODEL, **({} if ok else {"error": "ANTHROPIC_API_KEY not set"})}
