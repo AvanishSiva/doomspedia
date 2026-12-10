@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Header, HTTPException, Request
+from contextlib import asynccontextmanager
 from pydantic import BaseModel, Field
-import time, httpx, os
+import time, httpx, os, asyncio
 from fastapi.responses import JSONResponse
 from graph import ask as graph_ask
 
@@ -15,14 +16,27 @@ from limits import DAILY_LIMIT, InMemoryStore, check_limit
 import logging
 import cache
 
-app = FastAPI(title="Doomespedia API")
-store = InMemoryStore()
-log = logging.getLogger("api")
-try:
-    cache.ensure_cache_collection()
-except Exception as e: 
-    log.warning("could not create the answer cache collection: %r", e)
+from search import bm25_model, dense_model, rerank_model
+from fastapi.responses import StreamingResponse
 
+log = logging.getLogger("api")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    start = time.perf_counter()
+    get_client()
+    dense_model()
+    bm25_model()
+    rerank_model()
+    try:
+        cache.ensure_cache_collection()
+    except Exception as e:
+        log.warning("could not create the answer cache collection: %r", e)
+    log.warning("warm-up done in %.1fs", time.perf_counter() - start)
+    yield
+
+
+app = FastAPI(title="Doomespedia API", lifespan=lifespan)
+store = InMemoryStore()
 #Base Models
 
 class AskRequest(BaseModel):
@@ -153,6 +167,16 @@ def ask(request: AskRequest, http: Request, x_recruiter_token: str | None = Head
             total = total_time
         )
     )
+
+@app.get("/stream-test")
+async def stream_test():
+    async def events():
+        for i in range(1, 4):
+            yield f"data: event {i} of 3\n\n"
+            if i < 3:
+                await asyncio.sleep(1)
+    return StreamingResponse(events(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache"})
 
 
 def cache_only(request: AskRequest, start_timer: float) -> AskResponse:
