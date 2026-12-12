@@ -1,3 +1,5 @@
+import json
+
 from fastapi import FastAPI, Header, HTTPException, Request
 from contextlib import asynccontextmanager
 from pydantic import BaseModel, Field
@@ -11,7 +13,7 @@ from load_v2 import COLLECTION_V2
 from llm import LLM_ERRORS, MODEL, OLLAMA_MODEL, PROVIDER, LLMUnavailable, llm_down
 
 from datetime import datetime, timezone
-from limits import DAILY_LIMIT, InMemoryStore, check_limit
+from limits import DAILY_LIMIT, check_limit, make_store
 
 import logging
 import cache
@@ -36,7 +38,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Doomespedia API", lifespan=lifespan)
-store = InMemoryStore()
+store = make_store()
 #Base Models
 
 class AskRequest(BaseModel):
@@ -89,8 +91,14 @@ RESTING_MESSAGE = ("Doomspedia's AI is resting right now, so I can only repeat a
 @app.post('/ask', response_model=AskResponse)
 def ask(request: AskRequest, http: Request, x_recruiter_token: str | None = Header(default = None)) -> AskResponse:
 
-    limit = check_limit(store, ip=client_ip(http), token=x_recruiter_token)
-    if not limit.allowed:
+    try:
+        limit = check_limit(store, ip=client_ip(http), token=x_recruiter_token)
+    except Exception:
+        # Fail open: a broken limit store (say, a missing IAM permission) must not turn every
+        # question into an error page. The Console spend limit and reserved concurrency still cap cost.
+        log.exception("limit store failed, letting the request through")
+        limit = None
+    if limit and not limit.allowed:
         return limited_response(limit.reset_at)
 
     start_timer = time.perf_counter()
@@ -253,10 +261,18 @@ def limited_response(reset_at) -> JSONResponse:
     )
 
 def client_ip(http: Request) -> str:
-    """The caller's IP, for the daily limit.
-
-    TODO(#9): behind API Gateway/CloudFront this is the proxy's IP, so everyone would share one
-    counter. Use the platform's source IP instead (on Lambda: event requestContext.http.sourceIp).
-    Never trust X-Forwarded-For from the client: anyone can set it.
-    """
+    """The caller's IP, for the daily limit. On Lambda it comes from the request context the Web
+    Adapter adds (x-amzn-request-context). X-Forwarded-For is never trusted: any client can set it."""
+    raw = http.headers.get("x-amzn-request-context")
+    if raw:
+        try:
+            context = json.loads(raw)
+            ip = (context.get("http") or {}).get("sourceIp") or (context.get("identity") or {}).get("sourceIp")
+            if ip:
+                return ip
+        except (ValueError, AttributeError):
+            pass
+    if os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+        # Behind the Lambda Web Adapter the socket IP is 127.0.0.1 for everyone.
+        log.warning("no request context on Lambda: every caller shares one limit counter")
     return http.client.host if http.client else "unknown"
