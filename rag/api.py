@@ -1,3 +1,4 @@
+import params  # noqa: F401  must run first: loads secrets before limits.py reads IP_SALT and RECRUITER_TOKEN
 import json
 
 from fastapi import FastAPI, Header, HTTPException, Request
@@ -204,7 +205,7 @@ def cache_only(request: AskRequest, start_timer: float) -> AskResponse:
                        citations=[], chunks=[], timings_ms=timings)
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "POST"])
 def health_check():
     checks = {"qdrant": check_qdrant(), "llm": check_llm()}
     if PROVIDER == "ollama":
