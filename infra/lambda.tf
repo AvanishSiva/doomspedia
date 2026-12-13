@@ -39,6 +39,12 @@ resource "aws_lambda_function_url" "app" {
   function_name      = aws_lambda_function.app.function_name
   authorization_type = "NONE"
   invoke_mode        = "RESPONSE_STREAM"
+  cors {
+    allow_origins = var.cors_origins
+    allow_methods = ["GET", "POST"]
+    allow_headers = ["content-type", "x-recruiter-token", "x-skip-cache"]
+    max_age       = 86400
+  }
 }
 
 # A public function URL needs both permissions (AWS rule since October 2025).

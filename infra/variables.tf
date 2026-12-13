@@ -25,3 +25,14 @@ variable "reserved_concurrency" {
   type        = number
   default     = 5
 }
+
+variable "cors_origins" {
+  description = "Web origins allowed to call the API from a browser. Never \"*\"."
+  type        = list(string)
+  default     = ["http://localhost:5173"]
+
+  validation {
+    condition     = !contains(var.cors_origins, "*")
+    error_message = "cors_origins must list real origins, not \"*\"."
+  }
+}
