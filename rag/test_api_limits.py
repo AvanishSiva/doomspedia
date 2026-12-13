@@ -145,14 +145,25 @@ def test_limit_message_is_a_full_sentence(client):
     assert ask(client).json()["message"].endswith(".")
 
 
-def test_ask_logs_one_json_line_without_the_question(client, caplog):
+def test_ask_logs_one_json_line_without_the_question(client):
+    # Our own handler, not caplog: how caplog hooks into a non-propagating logger differs between
+    # pytest versions (CI's newer one saw every line twice).
     import logging
-    api.events.propagate = True  # let caplog see it
+
+    class Collect(logging.Handler):
+        def __init__(self):
+            super().__init__()
+            self.lines = []
+
+        def emit(self, record):
+            self.lines.append(record.getMessage())
+
+    handler = Collect()
+    api.events.addHandler(handler)
     try:
-        with caplog.at_level(logging.INFO, logger="events"):
-            ask(client)
+        ask(client)
     finally:
-        api.events.propagate = False
-    [line] = [json.loads(r.getMessage()) for r in caplog.records if r.name == "events"]
+        api.events.removeHandler(handler)
+    [line] = [json.loads(m) for m in handler.lines]
     assert line["event"] == "ask" and line["cached"] == 0 and line["uncached_ms"] == line["total_ms"]
     assert "Shuri" not in json.dumps(line)
