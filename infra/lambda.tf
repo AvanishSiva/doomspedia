@@ -29,6 +29,10 @@ resource "aws_lambda_function" "app" {
   }
 
   depends_on = [aws_iam_role_policy.lambda]
+
+  lifecycle {
+    ignore_changes = [image_uri]
+  }
 }
 
 resource "aws_lambda_function_url" "app" {
