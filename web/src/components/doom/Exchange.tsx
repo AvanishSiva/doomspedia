@@ -8,6 +8,7 @@ import { UnderTheHood } from "./UnderTheHood"
 import { DoomSigil } from "./DoomSigil"
 
 const DAILY_LIMIT = Number(import.meta.env.VITE_DAILY_LIMIT ?? 10)
+const NETWORK_LIMIT = Number(import.meta.env.VITE_NETWORK_LIMIT ?? 40)
 
 export type ExchangeItem = {
   id: string
@@ -42,7 +43,7 @@ function Pending() {
 }
 
 function Outcome({ item, result, onRetry }: { item: ExchangeItem; result: AskResult; onRetry: (i: ExchangeItem) => void }) {
-  if (result.kind === "limited") return <Limited resetAt={result.resetAt} />
+  if (result.kind === "limited") return <Limited resetAt={result.resetAt} scope={result.scope} />
   if (result.kind === "error") {
     return (
       <p role="alert" className="text-[15px] text-steel-dim">
@@ -123,11 +124,14 @@ function Answer({ data }: { data: Extract<AskResult, { kind: "ok" }>["data"] }) 
   )
 }
 
-function Limited({ resetAt }: { resetAt: string | null }) {
+function Limited({ resetAt, scope }: { resetAt: string | null; scope: "device" | "network" }) {
   const reset = resetAt ? new Date(resetAt) : null
   return (
     <p role="alert" className="text-[15px] leading-7 text-steel-dim">
-      That's today's {DAILY_LIMIT} questions. More at{" "}
+      {scope === "network"
+        ? `Your network has used today's ${NETWORK_LIMIT} questions, shared by everyone on it.`
+        : `That's today's ${DAILY_LIMIT} questions for this browser.`}{" "}
+      More at{" "}
       {reset ? reset.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + " your time" : "midnight UTC"}.
     </p>
   )

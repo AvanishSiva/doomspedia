@@ -14,7 +14,7 @@ from load_v2 import COLLECTION_V2
 from llm import LLM_ERRORS, OLLAMA_MODEL, PROVIDER, LLMUnavailable, llm_down
 
 from datetime import datetime, timezone
-from limits import DAILY_LIMIT, check_limit, is_recruiter, make_store
+from limits import DAILY_LIMIT, IP_DAILY_LIMIT, check_limit, is_recruiter, make_store
 
 import logging
 import cache
@@ -156,18 +156,19 @@ RESTING_MESSAGE = ("Doomspedia's AI is resting right now, so I can only repeat a
 
 @app.post('/ask', response_model=AskResponse)
 def ask(request: AskRequest, http: Request, x_recruiter_token: str | None = Header(default = None),
-        x_skip_cache: str | None = Header(default = None)) -> AskResponse:
+        x_skip_cache: str | None = Header(default = None),
+        x_client_id: str | None = Header(default = None)) -> AskResponse:
 
     try:
-        limit = check_limit(store, ip=client_ip(http), token=x_recruiter_token)
+        limit = check_limit(store, ip=client_ip(http), token=x_recruiter_token, client_id=x_client_id)
     except Exception:
         # Fail open: a broken limit store (say, a missing IAM permission) must not turn every
         # question into an error page. The Console spend limit and reserved concurrency still cap cost.
         log.exception("limit store failed, letting the request through")
         limit = None
     if limit and not limit.allowed:
-        events.info(json.dumps({"event": "limited"}))
-        return limited_response(limit.reset_at)
+        events.info(json.dumps({"event": "limited", "scope": limit.scope}))
+        return limited_response(limit.reset_at, limit.scope)
 
     skip_cache = x_skip_cache == "1" and is_recruiter(x_recruiter_token)
 
@@ -311,14 +312,20 @@ def check_llm() -> dict:
         return {"ok": False}
     return {"ok": True}
 
-def limited_response(reset_at) -> JSONResponse:
+def limited_response(reset_at, scope: str = "device") -> JSONResponse:
     seconds = max(int((reset_at - datetime.now(timezone.utc)).total_seconds()), 1)
+    if scope == "network":
+        message = (f"Your network has used today's {IP_DAILY_LIMIT} free questions, shared by everyone on it. "
+                   "Come back after the reset at midnight UTC.")
+    else:
+        message = f"You've used today's {DAILY_LIMIT} free questions. Come back after the reset at midnight UTC."
     return JSONResponse(
         status_code=429,
         headers={"Retry-After": str(seconds)},
         content={
             "limited": True,
-            "message": f"You've used today's {DAILY_LIMIT} free questions. Come back after the reset at midnight UTC.",
+            "message": message,
+            "scope": scope,
             "reset_at": reset_at.isoformat(),
         },
     )

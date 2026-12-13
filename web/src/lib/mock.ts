@@ -1,4 +1,4 @@
-/** Dev only (?mock, ?mock=limit, ?mock=error, ?mock=resting): canned answers, so the UI can be built without spending questions. */
+/** Dev only (?mock, ?mock=limit, ?mock=network, ?mock=error, ?mock=resting): canned answers, so the UI can be built without spending questions. */
 import type { AskResult } from "./api"
 
 const wait = (ms: number, signal?: AbortSignal) =>
@@ -9,9 +9,9 @@ const wait = (ms: number, signal?: AbortSignal) =>
 
 export async function mockAsk(question: string, mode: string, signal?: AbortSignal): Promise<AskResult> {
   await wait(mode === "fast" ? 300 : 2600, signal)
-  if (mode === "limit") {
+  if (mode === "limit" || mode === "network") {
     const reset = new Date(); reset.setUTCHours(24, 0, 0, 0)
-    return { kind: "limited", resetAt: reset.toISOString() }
+    return { kind: "limited", resetAt: reset.toISOString(), scope: mode === "network" ? "network" : "device" }
   }
   if (mode === "error") return { kind: "error", message: "The archive couldn't answer that (HTTP 503). Try again in a minute." }
   return {

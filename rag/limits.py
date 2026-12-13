@@ -4,6 +4,7 @@ import logging
 import os
 import threading
 import time
+import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -13,7 +14,12 @@ from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
+# Two limits (10.6). Each browser gets DAILY_LIMIT questions, counted by the random ID the site keeps in
+# localStorage (X-Client-Id). Everyone behind one IP (a home, an office) shares IP_DAILY_LIMIT, the ceiling
+# that stops a new ID per private window from being a way round. Without a valid ID, the IP alone gets
+# DAILY_LIMIT, as before.
 DAILY_LIMIT = int(os.environ.get("DAILY_LIMIT", "10"))
+IP_DAILY_LIMIT = int(os.environ.get("IP_DAILY_LIMIT", "40"))
 RECRUITER_TOKENS = [token.strip() for token in os.environ.get("RECRUITER_TOKEN", "").split(",") if token.strip()]
 
 # The counter key holds a keyed hash of the IP, never the IP itself: under GDPR an IP address is
@@ -47,8 +53,9 @@ class InMemoryStore:
 @dataclass
 class LimitResult:
     allowed: bool
-    remaining: int | None  
+    remaining: int | None
     reset_at: datetime | None
+    scope: str = "device"  # which limit was hit when not allowed: "device" or "network"
 
 def is_recruiter(token: str | None) -> bool:
     return bool(token) and any(hmac.compare_digest(token.encode(), t.encode()) for t in RECRUITER_TOKENS)
@@ -59,14 +66,40 @@ def ip_hash(ip: str) -> str:
 def next_utc_midnight(now: datetime) -> datetime:
     return datetime(now.year, now.month, now.day, tzinfo=timezone.utc) + timedelta(days=1)
 
-def check_limit(store: Store, ip: str, token: str | None = None, now: datetime | None = None) -> LimitResult:
+def valid_client_id(client_id: str | None) -> str | None:
+    """The site's random browser ID, normalised; None unless it's a well-formed UUID (anything else is ignored)."""
+    if not client_id or len(client_id) > 64:
+        return None
+    try:
+        return str(uuid.UUID(client_id))
+    except ValueError:
+        return None
+
+
+def check_limit(store: Store, ip: str, token: str | None = None, now: datetime | None = None,
+                client_id: str | None = None) -> LimitResult:
     if is_recruiter(token):
         return LimitResult(allowed=True, remaining=None, reset_at=None)
 
-    now  = now or datetime.now(timezone.utc)
+    now = now or datetime.now(timezone.utc)
     reset_at = next_utc_midnight(now)
-    count = store.increment(f"ip:{ip_hash(ip)}:{now.date().isoformat()}", reset_at.timestamp())
-    return LimitResult(allowed=count <= DAILY_LIMIT, remaining=max(DAILY_LIMIT - count, 0), reset_at=reset_at)
+    day = now.date().isoformat()
+    client = valid_client_id(client_id)
+
+    if client is None:
+        count = store.increment(f"ip:{ip_hash(ip)}:{day}", reset_at.timestamp())
+        return LimitResult(allowed=count <= DAILY_LIMIT, remaining=max(DAILY_LIMIT - count, 0),
+                           reset_at=reset_at, scope="device")
+
+    # The browser's own limit first: a browser already over it doesn't use up the network's share.
+    mine = store.increment(f"client:{client}:{day}", reset_at.timestamp())
+    if mine > DAILY_LIMIT:
+        return LimitResult(allowed=False, remaining=0, reset_at=reset_at, scope="device")
+    shared = store.increment(f"ip:{ip_hash(ip)}:{day}", reset_at.timestamp())
+    if shared > IP_DAILY_LIMIT:
+        return LimitResult(allowed=False, remaining=0, reset_at=reset_at, scope="network")
+    return LimitResult(allowed=True, remaining=min(DAILY_LIMIT - mine, IP_DAILY_LIMIT - shared),
+                       reset_at=reset_at, scope="device")
 
 
 class DynamoStore:

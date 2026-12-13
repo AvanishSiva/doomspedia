@@ -191,3 +191,56 @@ def test_health_shows_no_model_or_error_text(client, monkeypatch):
     body = client.get("/health").json()
     assert "secret-cluster" not in json.dumps(body)
     assert "model" not in json.dumps(body["checks"]["llm"])
+
+
+# ---- 10.6: a limit per browser (X-Client-Id), with a shared ceiling per IP ----
+
+import uuid  # noqa: E402
+
+
+def device(n: int) -> dict:
+    return {"X-Client-Id": str(uuid.UUID(int=n + 1))}
+
+
+def test_two_browsers_on_one_network_get_ten_each(client):
+    for d in (1, 2):
+        assert all(ask(client, headers=device(d)).status_code == 200 for _ in range(10))
+        r = ask(client, headers=device(d))
+        assert r.status_code == 429 and r.json()["scope"] == "device"
+
+
+def test_the_network_ceiling_stops_new_ids(client):
+    for d in range(limits.IP_DAILY_LIMIT // limits.DAILY_LIMIT):  # 4 browsers x 10 = the whole ceiling
+        for _ in range(limits.DAILY_LIMIT):
+            assert ask(client, headers=device(d)).status_code == 200
+    r = ask(client, headers=device(99))  # a brand-new ID (a private window) doesn't get round it
+    assert r.status_code == 429 and r.json()["scope"] == "network"
+    assert "network" in r.json()["message"]
+
+
+def test_a_browser_over_its_limit_does_not_use_up_the_network(client):
+    for _ in range(15):
+        ask(client, headers=device(1))  # 10 allowed, 5 refused
+    store = api.store
+    [ip_key] = [k for k in store._counts if k.startswith("ip:")]
+    assert store._counts[ip_key][0] == 10
+
+
+@pytest.mark.parametrize("bad", ["", "not-a-uuid", "x" * 200, "' OR 1=1 --"])
+def test_a_bad_client_id_falls_back_to_the_ip_limit(client, bad):
+    assert all(ask(client, headers={"X-Client-Id": bad}).status_code == 200 for _ in range(10))
+    r = ask(client, headers={"X-Client-Id": bad})
+    assert r.status_code == 429 and r.json()["scope"] == "device"
+
+
+def test_no_id_shares_the_counter_with_the_network(client):
+    for _ in range(10):
+        ask(client)  # an old copy of the site, or curl: the IP alone, limit 10
+    assert ask(client).status_code == 429
+    assert ask(client, headers=device(1)).status_code == 200  # a real browser still has room under 40
+
+
+def test_client_id_is_normalised():
+    assert limits.valid_client_id("3F2A1B4C-0000-4000-8000-000000000001") == "3f2a1b4c-0000-4000-8000-000000000001"
+    assert limits.valid_client_id("nope") is None
+    assert limits.valid_client_id(None) is None

@@ -22,7 +22,7 @@ export type AskResponse = {
 
 export type AskResult =
   | { kind: "ok"; data: AskResponse }
-  | { kind: "limited"; resetAt: string | null }
+  | { kind: "limited"; resetAt: string | null; scope: "device" | "network" }
   | { kind: "error"; message: string }
 
 export type Health = "online" | "resting" | "offline" | "checking"
@@ -31,6 +31,24 @@ export type Health = "online" | "resting" | "offline" | "checking"
 export const API_URL = (import.meta.env.VITE_API_URL ?? "/api").replace(/\/$/, "")
 
 const KEY_STORAGE = "doomspedia-recruiter-key"
+const CLIENT_STORAGE = "doomspedia-client-id"
+
+/**
+ * A random ID for this browser, so the daily limit is counted per browser rather than per network
+ * (people on one Wi-Fi share an IP). It identifies nothing about the person and is only sent to the API.
+ */
+function clientId(): string | null {
+  try {
+    let id = localStorage.getItem(CLIENT_STORAGE)
+    if (!id) {
+      id = crypto.randomUUID()
+      localStorage.setItem(CLIENT_STORAGE, id)
+    }
+    return id
+  } catch {
+    return null // storage blocked: the API falls back to the per-IP limit
+  }
+}
 
 /**
  * A recruiter link looks like https://…/?key=TOKEN. The key goes to sessionStorage and is removed from the
@@ -60,6 +78,8 @@ export async function ask(question: string, after: number | null, signal?: Abort
   const headers: Record<string, string> = { "Content-Type": "application/json" }
   const key = sessionStorage.getItem(KEY_STORAGE)
   if (key) headers["X-Recruiter-Token"] = key
+  const id = clientId()
+  if (id) headers["X-Client-Id"] = id
 
   let res: Response
   try {
@@ -76,7 +96,11 @@ export async function ask(question: string, after: number | null, signal?: Abort
 
   if (res.status === 429) {
     const body = await res.json().catch(() => ({}))
-    return { kind: "limited", resetAt: typeof body.reset_at === "string" ? body.reset_at : null }
+    return {
+      kind: "limited",
+      resetAt: typeof body.reset_at === "string" ? body.reset_at : null,
+      scope: body.scope === "network" ? "network" : "device",
+    }
   }
   if (res.status === 422) return { kind: "error", message: "A question has to be between 1 and 500 characters." }
   if (!res.ok) {
