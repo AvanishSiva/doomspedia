@@ -17,7 +17,7 @@ LORE_MODE = "rerank_div"
 FILM_TYPES = ["film", "series"]
 CHARACTER_TYPES = ["character"]
 
-INTRO_CHUNKS = 2               
+INTRO_CHUNKS = 6  # the whole intro: on big pages (Sam Wilson, Tony Stark) the later intro paragraphs say what they are now
 LATEST_CHUNKS = 3 
 
 #Helper Functions
@@ -152,15 +152,39 @@ def first_sentence(text: str) -> str:
     return re.split(r"(?<=[.!?])\s", text.strip(), maxsplit=1)[0]
 
 
+def subject_names(text: str) -> set[str]:
+    """The names a page's first sentence gives its subject, lower-cased.
+    'Samuel Thomas "Sam" Wilson is a ...' -> {'samuel thomas sam wilson', 'sam wilson', 'samuel wilson', 'wilson'}.
+    Pages of big characters are titled by codename ("Captain America"), so this is how "Sam Wilson" finds his page."""
+    m = re.match(r"^(.+?)\s+(?:is|was|are|were)\b", first_sentence(text))
+    if not m:
+        return set()
+    full = m.group(1).strip()
+    nick = re.search(r'"([^"]+)"', full)
+    plain = re.sub(r"[\"']", "", full)
+    words = plain.split()
+    names = {plain.lower()}
+    if len(words) >= 2:
+        names |= {f"{words[0]} {words[-1]}".lower(), words[-1].lower()}
+    if nick and words:
+        names.add(f"{nick.group(1)} {words[-1]}".lower())
+    return names
+
+
 def find_character_page(name: str) -> str | None:
     title = fuzzy_title(name, character_titles())
     if title:
         return title
-    q = name.strip().lower()
+    q = re.sub(r"[\"']", "", name.strip()).lower()
     if not q:
         return None
-    alias = sorted(title for title, text in character_intros().items()
-                   if q in first_sentence(text).lower())
+    intros = character_intros()
+    # A page *about* the person ("Sam Wilson" -> Captain America) beats one that only mentions them
+    # ("... succeeded Sam Wilson as Falcon" on Joaquín Torres' page).
+    subject = sorted(title for title, text in intros.items() if q in subject_names(text))
+    if subject:
+        return subject[0]
+    alias = sorted(title for title, text in intros.items() if q in first_sentence(text).lower())
     return alias[0] if alias else None
 
 
