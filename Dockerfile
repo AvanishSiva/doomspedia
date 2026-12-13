@@ -24,4 +24,4 @@ COPY data/corpus/ data/corpus/
 COPY data/eval/results/cache_threshold.txt data/eval/results/
 
 WORKDIR /var/task/rag
-ENTRYPOINT ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8080"]
+ENTRYPOINT ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]

@@ -23,6 +23,8 @@ from search import bm25_model, dense_model, rerank_model
 from fastapi.responses import StreamingResponse
 
 log = logging.getLogger("api")
+logging.basicConfig(level=logging.INFO, format="%(levelname)s:%(name)s:%(message)s")
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     start = time.perf_counter()
@@ -206,11 +208,12 @@ def cache_only(request: AskRequest, start_timer: float) -> AskResponse:
 
 
 @app.api_route("/health", methods=["GET", "POST"])
-def health_check():
+def health_check(http: Request):
     checks = {"qdrant": check_qdrant(), "llm": check_llm()}
     if PROVIDER == "ollama":
         checks["ollama"] = check_ollama()    
     ok = all(c["ok"] for c in checks.values())
+    log.info("health %s: %s", http.method, "ok" if ok else "degraded")
     return JSONResponse(
         status_code=200 if ok else 503,
         content={"status": "ok" if ok else "degraded", "checks": checks},

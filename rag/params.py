@@ -10,6 +10,9 @@ def load_params() -> None:
     response = boto3.client("ssm").get_parameters(Names=[prefix + n for n in NAMES], WithDecryption=True)
     if response["InvalidParameters"]:
         raise RuntimeError(f"missing SSM parameters: {response['InvalidParameters']}")
+    placeholders = [p["Name"] for p in response["Parameters"] if p["Value"] == "CHANGE_ME"]
+    if placeholders:
+        raise RuntimeError(f"SSM parameters still hold the Terraform placeholder: {placeholders}")
     for p in response["Parameters"]:
         os.environ.setdefault(p["Name"].removeprefix(prefix), p["Value"])
 
