@@ -14,7 +14,7 @@ from load_v2 import COLLECTION_V2
 from llm import LLM_ERRORS, MODEL, OLLAMA_MODEL, PROVIDER, LLMUnavailable, llm_down
 
 from datetime import datetime, timezone
-from limits import DAILY_LIMIT, check_limit, make_store
+from limits import DAILY_LIMIT, check_limit, is_recruiter, make_store
 
 import logging
 import cache
@@ -24,6 +24,25 @@ from fastapi.responses import StreamingResponse
 
 log = logging.getLogger("api")
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:%(name)s:%(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)
+
+events = logging.getLogger("events")
+events.propagate = False
+_events_handler = logging.StreamHandler()
+_events_handler.setFormatter(logging.Formatter("%(message)s"))
+events.addHandler(_events_handler)
+events.setLevel(logging.INFO)
+
+
+def log_ask(response: "AskResponse", dont_know: bool = False) -> "AskResponse":
+    t = response.timings_ms
+    line = {"event": "ask", "tool": response.tool, "cached": int(response.cached),
+            "degraded": int(response.degraded), "dont_know": int(dont_know),
+            "route_ms": t.route, "retrieve_ms": t.retrieve, "generate_ms": t.generate, "total_ms": t.total}
+    if not response.cached and not response.degraded:
+        line["uncached_ms"] = t.total
+    events.info(json.dumps(line))
+    return response
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -92,7 +111,8 @@ RESTING_MESSAGE = ("Doomspedia's AI is resting right now, so I can only repeat a
 #Endpoints
 
 @app.post('/ask', response_model=AskResponse)
-def ask(request: AskRequest, http: Request, x_recruiter_token: str | None = Header(default = None)) -> AskResponse:
+def ask(request: AskRequest, http: Request, x_recruiter_token: str | None = Header(default = None),
+        x_skip_cache: str | None = Header(default = None)) -> AskResponse:
 
     try:
         limit = check_limit(store, ip=client_ip(http), token=x_recruiter_token)
@@ -102,22 +122,26 @@ def ask(request: AskRequest, http: Request, x_recruiter_token: str | None = Head
         log.exception("limit store failed, letting the request through")
         limit = None
     if limit and not limit.allowed:
+        events.info(json.dumps({"event": "limited"}))
         return limited_response(limit.reset_at)
+
+    skip_cache = x_skip_cache == "1" and is_recruiter(x_recruiter_token)
 
     start_timer = time.perf_counter()
 
     # While the LLM is known to be down, don't even try the LLM check: exact matches only.
     if llm_down():
-        return cache_only(request, start_timer)
+        return log_ask(cache_only(request, start_timer))
 
-    try:
-        hit, vector = cache.lookup(request.question, request.after)
-    except Exception as e:
-        log.warning("cache lookup failed: %r", e)
-        hit, vector = None, None
+    hit, vector = None, None
+    if not skip_cache:  # vector stays None, so nothing is stored either
+        try:
+            hit, vector = cache.lookup(request.question, request.after)
+        except Exception as e:
+            log.warning("cache lookup failed: %r", e)
 
     if hit:
-        return AskResponse(
+        return log_ask(AskResponse(
             answer=hit["answer"],
             cached=True,
             tool=hit["tool"],
@@ -125,13 +149,13 @@ def ask(request: AskRequest, http: Request, x_recruiter_token: str | None = Head
             chunks=[],
             timings_ms=Timings(route=0, retrieve=0, generate=0,
                                total=round((time.perf_counter() - start_timer) * 1000)),
-        )
+        ))
 
     try:
         result = graph_ask(request.question, after=request.after)
     except LLMUnavailable as e:  # outage, rate limit or spend limit: never an error page
         log.warning("LLM unavailable, serving cache-only: %r", e)
-        return cache_only(request, start_timer)
+        return log_ask(cache_only(request, start_timer))
     except LLM_ERRORS as e:  # anything else is a bug (e.g. a 400 from a bad request): keep it loud
         raise HTTPException(status_code=503, detail=f"Model service unavailable: {e}")
 
@@ -166,7 +190,7 @@ def ask(request: AskRequest, http: Request, x_recruiter_token: str | None = Head
             log.warning("cache store failed: %r", e)
 
     timings = result["timings"]
-    return AskResponse(
+    return log_ask(AskResponse(
         answer = result["answer"],
         tool = result["tool"],
         citations = citations,
@@ -177,7 +201,7 @@ def ask(request: AskRequest, http: Request, x_recruiter_token: str | None = Head
             generate = timings.get("generate_ms", 0),
             total = total_time
         )
-    )
+    ), dont_know=bool(result.get("dont_know")))
 
 @app.get("/stream-test")
 async def stream_test():
@@ -259,7 +283,7 @@ def limited_response(reset_at) -> JSONResponse:
         headers={"Retry-After": str(seconds)},
         content={
             "limited": True,
-            "message": f"You've used today's {DAILY_LIMIT} free questions. Come back after the reset, ",
+            "message": f"You've used today's {DAILY_LIMIT} free questions. Come back after the reset at midnight UTC.",
             "reset_at": reset_at.isoformat(),
         },
     )

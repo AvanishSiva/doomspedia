@@ -31,13 +31,15 @@ def check_health(base: str) -> str | None:
 
 
 def check_ask(base: str, token: str) -> str | None:
-    status, body = call(base + "ask", {"question": QUESTION}, {"x-recruiter-token": token})
+    status, body = call(base + "ask", {"question": QUESTION}, {"x-recruiter-token": token, "x-skip-cache": "1"})
     if not isinstance(body, dict):
         return f"/ask: status {status}, body {body}"
     answer = (body.get("answer") or "").strip()
     citations = body.get("citations") or []
-    if status != 200 or not answer or not citations:
-        return f"/ask: status {status}, answer {answer[:80]!r}, {len(citations)} citations (want 200, an answer, 1+ citations)"
+    cached = body.get("cached")
+    if status != 200 or not answer or not citations or cached is not False:
+        return (f"/ask: status {status}, answer {answer[:80]!r}, {len(citations)} citations, cached={cached} "
+                f"(want 200, an answer, 1+ citations, cached=False)")
     print(f"ok  /ask: 200, {len(citations)} citations, cached={body.get('cached')}")
     return None
 

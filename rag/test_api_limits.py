@@ -102,3 +102,57 @@ def test_counter_key_holds_no_raw_ip():
     [key] = store._counts
     assert "203.0.113.7" not in key and key.startswith("ip:")
     assert limits.ip_hash("203.0.113.7") == limits.ip_hash("203.0.113.7") != limits.ip_hash("203.0.113.8")
+
+
+class CacheSpy:
+    """A cache that always hits, and records whether /ask looked it up or wrote to it."""
+    def __init__(self):
+        self.lookups, self.stores = 0, 0
+
+    def lookup(self, question, after, verify=True):
+        self.lookups += 1
+        return {"answer": "cached", "tool": "lore_search", "citations": []}, [0.0]
+
+    def store(self, *args, **kwargs):
+        self.stores += 1
+
+
+@pytest.fixture
+def spy(client, monkeypatch):
+    spy = CacheSpy()
+    monkeypatch.setattr(cache, "lookup", spy.lookup)
+    monkeypatch.setattr(cache, "store", spy.store)
+    return spy
+
+
+def test_skip_cache_with_token_reaches_the_model(client, spy):
+    r = ask(client, headers={"X-Recruiter-Token": TOKEN, "X-Skip-Cache": "1"})
+    assert r.status_code == 200 and r.json()["cached"] is False
+    assert spy.lookups == 0 and spy.stores == 0
+
+
+@pytest.mark.parametrize("headers", [{"X-Skip-Cache": "1"},
+                                     {"X-Skip-Cache": "1", "X-Recruiter-Token": "wrong"}])
+def test_skip_cache_without_a_valid_token_changes_nothing(client, spy, headers):
+    r = ask(client, headers=headers)
+    assert r.status_code == 200 and r.json()["cached"] is True
+    assert spy.lookups == 1
+
+
+def test_limit_message_is_a_full_sentence(client):
+    for _ in range(10):
+        ask(client)
+    assert ask(client).json()["message"].endswith(".")
+
+
+def test_ask_logs_one_json_line_without_the_question(client, caplog):
+    import logging
+    api.events.propagate = True  # let caplog see it
+    try:
+        with caplog.at_level(logging.INFO, logger="events"):
+            ask(client)
+    finally:
+        api.events.propagate = False
+    [line] = [json.loads(r.getMessage()) for r in caplog.records if r.name == "events"]
+    assert line["event"] == "ask" and line["cached"] == 0 and line["uncached_ms"] == line["total_ms"]
+    assert "Shuri" not in json.dumps(line)
