@@ -38,6 +38,11 @@ export type InkwellScrollComicProps = {
   outroSub?: string
   /** The colour the disc floods the page with. */
   flood?: string
+  /**
+   * Drawn over the disc instead of the growing circle: it appears on the disc, spins with the scroll
+   * (the CSS variable --sigil-spin, in degrees) and settles behind the outro while the page fades to `flood`.
+   */
+  sigil?: React.ReactNode
   /** When the comic is finished, let the page carry on scrolling (for a comic at the top of a longer page). */
   chainScroll?: boolean
   /** The one filled call to action, top right. */
@@ -58,6 +63,9 @@ export type InkwellScrollComicProps = {
     rise?: { src: string; x: number; y: number; w: number; h: number; clip?: string }
     /** A cut-out (transparent PNG/WebP, same size as the steps image) drawn over the rising picture. */
     front?: string
+    /** The small insets: `hand` slides in from the left in panel one, `boot` from the right in panel three. About 1 : 1.035 (w : h). */
+    hand?: string
+    boot?: string
   }
   className?: string
 }
@@ -116,6 +124,7 @@ export const ISC_BEATS = {
   bootIn: [0.71, 0.77],
   push: [0.8, 0.93],
   flood: [0.88, 0.95],
+  sigilIn: [0.83, 0.89],
   outro: [0.94, 0.995],
 } as const
 
@@ -160,8 +169,11 @@ const ISC_CSS = `
 .isc-title { position: absolute; left: 0; top: 0; z-index: 5; margin: 0; font-family: var(--isc-serif); font-style: italic; font-weight: 400; line-height: 0.9; letter-spacing: -0.01em; color: var(--isc-cream); white-space: nowrap; }
 .isc-title-ch { display: inline-block; }
 .isc-disc { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--isc-red); z-index: 40; pointer-events: none; }
+.isc-sigil { position: absolute; left: 0; top: 0; z-index: 45; pointer-events: none; }
+.isc-sigil > svg { display: block; width: 100%; height: 100%; }
+.isc-sigil[data-carried] { opacity: 0 !important; }
 .isc-outro { position: absolute; left: 0; right: 0; z-index: 50; margin: 0; padding: 0 var(--isc-g); text-align: center; color: var(--isc-cream); }
-.isc-outro-t { display: block; font-family: var(--isc-serif); font-style: italic; font-weight: 400; line-height: 1.02; letter-spacing: -0.01em; }
+.isc-outro-t { display: block; white-space: pre-line; font-family: var(--isc-serif); font-style: italic; font-weight: 400; line-height: 1.02; letter-spacing: -0.01em; }
 .isc-outro-s { display: block; margin-top: 18px; font-family: var(--isc-type); font-size: 14px; opacity: 0.8; }
 .isc-hint { position: absolute; left: 50%; bottom: 14px; z-index: 30; transform: translateX(-50%); font-size: 12px; letter-spacing: 0.08em; color: var(--isc-ink); opacity: 0.6; }
 .isc-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
@@ -177,6 +189,7 @@ export function InkwellScrollComic({
   outro = "The next chapter starts with a hello.",
   outroSub,
   flood = RED,
+  sigil,
   chainScroll = false,
   cta = { label: "Say hello", href: "#contact" },
   assets = IMG,
@@ -206,6 +219,7 @@ export function InkwellScrollComic({
   const capRefs = React.useRef([] as (HTMLParagraphElement | null)[])
   const typedRefs = React.useRef([] as (HTMLSpanElement | null)[])
   const discRef = React.useRef(null as HTMLDivElement | null)
+  const sigilRef = React.useRef(null as HTMLDivElement | null)
   const outroRef = React.useRef(null as HTMLParagraphElement | null)
   const chRef = React.useRef(null as HTMLSpanElement | null)
   const hintRef = React.useRef(null as HTMLSpanElement | null)
@@ -278,9 +292,10 @@ export function InkwellScrollComic({
       title.style.fontSize = Math.min((wide.w * (portrait ? 0.78 : 0.5) * 100) / tw0, wide.h * 0.3) + "px"
       const ts = parseFloat(title.style.fontSize)
       title.style.transform = "translate3d(" + (wide.w * 0.05).toFixed(1) + "px," + (wide.h * 0.06 + ts * 0.08).toFixed(1) + "px,0)"
-      outroEl.style.top = H * 0.36 + "px"
       const ot = q(outroEl, ".isc-outro-t")
-      ot.style.fontSize = Math.min(W * (portrait ? 0.1 : 0.062), H * 0.11) + "px"
+      ot.style.fontSize = Math.min(W * (portrait ? 0.07 : 0.036), H * 0.065) + "px"
+      // centred on the sigil (which settles at 47% of the height), whatever the number of lines
+      outroEl.style.top = H * 0.47 - outroEl.offsetHeight / 2 + "px"
       placeCaps()
     }
 
@@ -420,7 +435,30 @@ export function InkwellScrollComic({
 
       // ---- the red disc: a vector circle laid over the inked one, then it floods the page ----
       const flood = iscEaseInOut(iscSpan(p, B.flood[0], B.flood[1]))
-      if (cIn >= 1 && p >= B.flood[0]) {
+      const oi = iscEaseOut(iscSpan(p, B.outro[0], B.outro[1]))
+      const sigilEl = sigilRef.current
+      if (sigilEl) {
+        // the sigil: grows out of the disc, spins with the scroll, and settles at the centre behind the outro;
+        // the page fades to the flood colour behind it instead of a growing circle
+        const sIn = iscEaseOut(iscSpan(p, B.sigilIn[0], B.sigilIn[1]))
+        if (cIn >= 1 && sIn > 0) {
+          const cx = wide.x + cc.x + disc0.x * cc.w, cy = wide.y + cc.y + disc0.y * cc.h
+          const r = iscLerp(disc0.r * cc.w * 1.08, Math.min(W, H) * 0.46, flood)
+          const x = iscLerp(cx, W / 2, flood), y = iscLerp(cy, H * 0.47, flood)
+          sigilEl.style.width = r * 2 + "px"
+          sigilEl.style.height = r * 2 + "px"
+          place(sigilEl, x - r, y - r, " scale(" + iscLerp(0.6, 1, sIn).toFixed(3) + ")")
+          sigilEl.style.opacity = (sIn * (1 - 0.65 * oi)).toFixed(3)
+          sigilEl.style.setProperty("--sigil-spin", (p * 900).toFixed(1))
+          sigilEl.style.visibility = "visible"
+        } else sigilEl.style.visibility = "hidden"
+        disc.style.width = W + "px"
+        disc.style.height = H + "px"
+        disc.style.borderRadius = "0"
+        place(disc, 0, 0)
+        disc.style.opacity = flood.toFixed(3)
+        disc.style.visibility = flood > 0 ? "visible" : "hidden"
+      } else if (cIn >= 1 && p >= B.flood[0]) {
         const cx = wide.x + cc.x + disc0.x * cc.w, cy = wide.y + cc.y + disc0.y * cc.h
         const r0 = disc0.r * cc.w
         const far = Math.max(Math.hypot(cx, cy), Math.hypot(W - cx, cy), Math.hypot(cx, H - cy), Math.hypot(W - cx, H - cy)) + 4
@@ -430,7 +468,6 @@ export function InkwellScrollComic({
         place(disc, cx - r, cy - r)
         disc.style.visibility = "visible"
       } else disc.style.visibility = "hidden"
-      const oi = iscEaseOut(iscSpan(p, B.outro[0], B.outro[1]))
       outroEl.style.opacity = String(oi)
       outroEl.style.transform = "translate3d(0," + ((1 - oi) * 24).toFixed(1) + "px,0)"
       outroEl.style.visibility = oi > 0 ? "visible" : "hidden"
@@ -524,7 +561,7 @@ export function InkwellScrollComic({
                 </h2>
               </div>
               <div className="isc-inset" data-isc-hand="" style={{ visibility: "hidden" }}>
-                <img className="isc-img" src={assets + "inset-hand.webp"} alt="" style={{ maxWidth: "none", left: 0, top: 0 }} />
+                <img className="isc-img" src={art?.hand ?? assets + "inset-hand.webp"} alt="" style={{ maxWidth: "none", left: 0, top: 0 }} />
               </div>
               {cap(0)}
               {cap(1)}
@@ -564,16 +601,17 @@ export function InkwellScrollComic({
                 </div>
               </div>
               <div className="isc-inset" data-isc-boot="" style={{ visibility: "hidden" }}>
-                <img className="isc-img" src={assets + "inset-boot.webp"} alt="" style={{ maxWidth: "none", left: 0, top: 0 }} />
+                <img className="isc-img" src={art?.boot ?? assets + "inset-boot.webp"} alt="" style={{ maxWidth: "none", left: 0, top: 0 }} />
               </div>
               {cap(4)}
               {cap(5)}
             </div>
 
             <div ref={discRef} className="isc-disc" style={{ visibility: "hidden" }} />
+            {sigil && <div ref={sigilRef} className="isc-sigil" style={{ visibility: "hidden", transformOrigin: "50% 50%" }}>{sigil}</div>}
             <p ref={outroRef} className="isc-outro" style={{ visibility: "hidden" }}>
               <span className="isc-outro-t">{outro}</span>
-              <span className="isc-outro-s">{outroSub ?? name + " \u00b7 design and engineering"}</span>
+              {outroSub !== "" && <span className="isc-outro-s">{outroSub ?? name + " \u00b7 design and engineering"}</span>}
             </p>
 
             <nav className="isc-nav" aria-label="Main">

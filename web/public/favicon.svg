@@ -1,8 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <path d="M32 2C15 2 6 16 6 31v22l13 9h26l13-9V31C58 16 49 2 32 2z" fill="#1f5a40"/>
-  <path d="M17 20h30v23l-7 9H24l-7-9z" fill="#b9c2c4"/>
-  <path d="M20 27h9l-1 4h-8zM44 27h-9l1 4h8z" fill="#060807"/>
-  <path d="M31 31h2v10h-2z" fill="#7f8a8c"/>
-  <path d="M25 44h14v1.6H25zM26 47h12v1.6H26z" fill="#060807"/>
-  <path d="M17 20h30v2H17z" fill="#c9a24a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -32 64 64">
+  <rect x="-32" y="-32" width="64" height="64" rx="14" fill="#0d2a1e"/>
+  <g fill="none" stroke="#57c48e" stroke-linejoin="round" stroke-linecap="round">
+    <circle r="30" stroke-width="2"/>
+    <circle r="22" stroke-width="1.6"/>
+    <g stroke-width="1.6"><line x1="9.18" y1="-22.72" x2="11.05" y2="-27.35"/><line x1="22.55" y1="-9.57" x2="27.15" y2="-11.53"/><line x1="22.72" y1="9.18" x2="27.35" y2="11.05"/><line x1="9.57" y1="22.55" x2="11.53" y2="27.15"/><line x1="-9.18" y1="22.72" x2="-11.05" y2="27.35"/><line x1="-22.55" y1="9.57" x2="-27.15" y2="11.53"/><line x1="-22.72" y1="-9.18" x2="-27.35" y2="-11.05"/><line x1="-9.57" y1="-22.55" x2="-11.53" y2="-27.15"/></g>
+    <polygon points="0.00,-19.00 16.45,9.50 -16.45,9.50" stroke-width="1.5"/>
+    <polygon points="0.00,19.00 -16.45,-9.50 16.45,-9.50" stroke-width="1.5"/>
+    <polygon points="13.08,-13.08 13.08,13.08 -13.08,13.08 -13.08,-13.08" stroke-width="1.4"/>
+    <circle r="10" stroke-width="1.6"/>
+  </g>
+  <g fill="#57c48e"><circle cx="0.00" cy="-27.00" r="1.6"/><circle cx="19.09" cy="-19.09" r="1.6"/><circle cx="27.00" cy="0.00" r="1.6"/><circle cx="19.09" cy="19.09" r="1.6"/><circle cx="0.00" cy="27.00" r="1.6"/><circle cx="-19.09" cy="19.09" r="1.6"/><circle cx="-27.00" cy="0.00" r="1.6"/><circle cx="-19.09" cy="-19.09" r="1.6"/></g>
 </svg>

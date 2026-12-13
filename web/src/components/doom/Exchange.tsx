@@ -1,13 +1,13 @@
-import { useEffect, useState } from "react"
-import { Check, ChevronDown, CircleAlert, Copy, ExternalLink, Hourglass, Zap } from "lucide-react"
+import { useState } from "react"
+import { Check, Copy } from "lucide-react"
 import type { AskResult } from "@/lib/api"
 import { toolLabel } from "@/lib/api"
 import { RELEASES } from "@/data/releases"
-import { cn } from "@/lib/utils"
-
-const DAILY_LIMIT = Number(import.meta.env.VITE_DAILY_LIMIT ?? 10)
 import { AnswerText } from "./AnswerText"
 import { UnderTheHood } from "./UnderTheHood"
+import { DoomSigil } from "./DoomSigil"
+
+const DAILY_LIMIT = Number(import.meta.env.VITE_DAILY_LIMIT ?? 10)
 
 export type ExchangeItem = {
   id: string
@@ -20,53 +20,24 @@ export type ExchangeItem = {
 export function Exchange({ item, onRetry }: { item: ExchangeItem; onRetry: (item: ExchangeItem) => void }) {
   const afterTitle = item.after !== null ? RELEASES.find((r) => r.order === (item.after ?? 0) - 1)?.title : null
   return (
-    <article className="plate rounded-lg px-5 py-6 sm:px-8 sm:py-8" aria-busy={item.result === null}>
-      <header className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 pr-4">
-        <span className="label-type text-[11px] uppercase text-gold">Query</span>
-        <h3 className="font-royal text-lg font-semibold tracking-wide text-[#eef2ef] sm:text-xl">{item.question}</h3>
-        {afterTitle && (
-          <span className="label-type rounded-sm border border-gunmetal px-2 py-0.5 text-[10px] uppercase text-steel-dim">
-            only after {afterTitle}
-          </span>
-        )}
-      </header>
-      {item.result === null ? <Pending /> : <Outcome item={item} result={item.result} onRetry={onRetry} />}
+    <article className="rounded-2xl border border-gunmetal bg-crypt/70 px-5 py-6 sm:px-7" aria-busy={item.result === null}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 className="text-lg font-medium text-[#eef2ef]">{item.question}</h3>
+        {afterTitle && <span className="text-[12px] text-steel-dim">After {afterTitle}</span>}
+      </div>
+      <div className="mt-4 border-t border-gunmetal/70 pt-5">
+        {item.result === null ? <Pending /> : <Outcome item={item} result={item.result} onRetry={onRetry} />}
+      </div>
     </article>
   )
 }
 
-/** The API isn't streamed, so the stages here are the order of work, not live progress. */
-const STEPS = ["Routing the question", "Searching 3,468 passages", "Reranking the best 50", "Writing the answer"]
-
 function Pending() {
-  const [step, setStep] = useState(0)
-  useEffect(() => {
-    const times = [900, 1900, 2700]
-    const timers = times.map((ms, i) => setTimeout(() => setStep(i + 1), ms))
-    return () => timers.forEach(clearTimeout)
-  }, [])
   return (
-    <div role="status" aria-live="polite">
-      <ol className="space-y-2.5">
-        {STEPS.map((s, i) => (
-          <li key={s} className={cn("flex items-center gap-3 text-sm transition-colors", i <= step ? "text-steel" : "text-steel-dim/50")}>
-            <span
-              className={cn(
-                "size-2 rounded-full",
-                i < step ? "bg-cloak-glow" : i === step ? "bg-gold forge-pulse" : "bg-gunmetal",
-              )}
-              aria-hidden="true"
-            />
-            {s}
-            {i === step && <span className="sr-only">(in progress)</span>}
-          </li>
-        ))}
-      </ol>
-      <div className="relative mt-6 h-px overflow-hidden bg-gunmetal" aria-hidden="true">
-        <div className="forge-sweep absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-gold to-transparent" />
-      </div>
-      <p className="mt-3 text-xs text-steel-dim">A fresh answer takes about 5 seconds; one asked before comes back at once.</p>
-    </div>
+    <p role="status" aria-live="polite" className="flex items-center gap-3 text-[15px] text-steel-dim">
+      <DoomSigil className="size-6 motion-safe:animate-[spin_3s_linear_infinite]" />
+      Searching the archive…
+    </p>
   )
 }
 
@@ -74,16 +45,12 @@ function Outcome({ item, result, onRetry }: { item: ExchangeItem; result: AskRes
   if (result.kind === "limited") return <Limited resetAt={result.resetAt} />
   if (result.kind === "error") {
     return (
-      <div className="flex flex-wrap items-start gap-3 rounded-md border border-ember/40 bg-ember/10 p-4 text-sm text-[#f1d4c9]" role="alert">
-        <CircleAlert className="mt-0.5 size-4 shrink-0 text-ember" />
-        <p className="flex-1">{result.message}</p>
-        <button
-          onClick={() => onRetry(item)}
-          className="label-type rounded-sm border border-ember/50 px-3 py-1 text-xs uppercase text-ember hover:bg-ember hover:text-obsidian focus-visible:outline-2 focus-visible:outline-gold"
-        >
+      <p role="alert" className="text-[15px] text-steel-dim">
+        <span className="text-ember">{result.message}</span>{" "}
+        <button onClick={() => onRetry(item)} className="text-steel underline underline-offset-4 hover:text-[#eef2ef]">
           Try again
         </button>
-      </div>
+      </p>
     )
   }
   return <Answer data={result.data} />
@@ -92,7 +59,6 @@ function Outcome({ item, result, onRetry }: { item: ExchangeItem; result: AskRes
 function Answer({ data }: { data: Extract<AskResult, { kind: "ok" }>["data"] }) {
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
-  const tool = toolLabel(data.tool)
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(data.answer)
@@ -102,65 +68,50 @@ function Answer({ data }: { data: Extract<AskResult, { kind: "ok" }>["data"] }) 
       /* clipboard blocked: nothing to do */
     }
   }
+  const meta = [
+    toolLabel(data.tool).name,
+    `${(data.timings_ms.total / 1000).toFixed(1)} s`,
+    data.cached && "cached",
+    data.degraded && "model resting",
+  ].filter(Boolean).join(" · ")
+
   return (
     <div aria-live="polite">
-      <div className="mb-4 flex flex-wrap gap-2">
-        <Badge className="border-cloak/60 text-cloak-glow">{tool.name}</Badge>
-        {data.cached && (
-          <Badge className="border-gold/50 text-gold-bright">
-            <Zap className="size-3" /> From the cache
-          </Badge>
-        )}
-        {data.degraded && <Badge className="border-ember/50 text-ember">AI resting: cached answers only</Badge>}
-        <Badge className="border-gunmetal text-steel-dim">{(data.timings_ms.total / 1000).toFixed(1)} s</Badge>
-      </div>
-
       <AnswerText text={data.answer} citations={data.citations} />
 
       {data.citations.length > 0 && (
-        <section className="mt-7" aria-label="Sources">
-          <h4 className="label-type mb-3 text-[11px] uppercase text-gold">Sources</h4>
-          <ol className="grid gap-2 sm:grid-cols-2">
-            {data.citations.map((c) => (
+        <ol className="mt-6 flex flex-wrap gap-2 text-[13px]" aria-label="Sources">
+          {data.citations.map((c) => {
+            const body = (
+              <>
+                <span className="grid size-5 place-items-center rounded-full bg-cloak/50 text-[11px] tabular-nums text-cloak-glow">{c.n}</span>
+                <span className="max-w-[16rem] truncate">{c.page_title ?? c.source_url ?? "Unknown page"}</span>
+              </>
+            )
+            const cls = "inline-flex items-center gap-2 rounded-full border border-gunmetal bg-obsidian/50 py-1 pr-3 pl-1 text-steel-dim transition-colors"
+            return (
               <li key={c.n} id={`source-${c.n}`}>
                 {c.source_url ? (
-                  <a
-                    href={c.source_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="group flex items-center gap-3 rounded-md border border-gunmetal bg-crypt/60 px-3 py-2 text-sm text-steel transition-colors hover:border-gold/60 focus-visible:outline-2 focus-visible:outline-gold"
-                  >
-                    <span className="font-mono text-xs text-gold">{c.n}</span>
-                    <span className="min-w-0 flex-1 truncate">{c.page_title ?? c.source_url}</span>
-                    <ExternalLink className="size-3.5 text-steel-dim group-hover:text-gold" />
-                  </a>
+                  <a href={c.source_url} target="_blank" rel="noreferrer" className={cls + " hover:border-cloak-glow/40 hover:text-[#eef2ef]"}>{body}</a>
                 ) : (
-                  <span className="flex items-center gap-3 rounded-md border border-gunmetal bg-crypt/60 px-3 py-2 text-sm text-steel">
-                    <span className="font-mono text-xs text-gold">{c.n}</span>
-                    <span className="truncate">{c.page_title ?? "Unknown page"}</span>
-                  </span>
+                  <span className={cls}>{body}</span>
                 )}
               </li>
-            ))}
-          </ol>
-        </section>
+            )
+          })}
+        </ol>
       )}
 
-      <div className="mt-6 flex flex-wrap items-center gap-2">
-        <button
-          onClick={() => setOpen((o) => !o)}
-          aria-expanded={open}
-          className="label-type inline-flex items-center gap-2 rounded-sm border border-gunmetal px-3 py-1.5 text-xs uppercase text-steel hover:border-gold/60 hover:text-gold-bright focus-visible:outline-2 focus-visible:outline-gold"
-        >
-          Under the hood
-          <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
+      <div className="mt-5 flex items-center gap-4 text-[13px] text-steel-dim/80">
+        <span className="inline-flex items-center gap-2">
+          <span className={data.cached ? "size-1.5 rounded-full bg-gold" : "size-1.5 rounded-full bg-cloak-glow"} aria-hidden="true" />
+          {meta}
+        </span>
+        <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="hover:text-steel">
+          {open ? "Hide details" : "Details"}
         </button>
-        <button
-          onClick={copy}
-          className="label-type inline-flex items-center gap-2 rounded-sm border border-gunmetal px-3 py-1.5 text-xs uppercase text-steel hover:border-gold/60 hover:text-gold-bright focus-visible:outline-2 focus-visible:outline-gold"
-        >
+        <button onClick={copy} aria-label="Copy answer" className="ml-auto hover:text-steel">
           {copied ? <Check className="size-3.5 text-cloak-glow" /> : <Copy className="size-3.5" />}
-          {copied ? "Copied" : "Copy answer"}
         </button>
       </div>
       {open && (
@@ -172,39 +123,12 @@ function Answer({ data }: { data: Extract<AskResult, { kind: "ok" }>["data"] }) 
   )
 }
 
-function Badge({ className, children }: { className?: string; children: React.ReactNode }) {
-  return (
-    <span className={cn("label-type inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-[11px] uppercase", className)}>
-      {children}
-    </span>
-  )
-}
-
 function Limited({ resetAt }: { resetAt: string | null }) {
   const reset = resetAt ? new Date(resetAt) : null
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 30_000)
-    return () => clearInterval(t)
-  }, [])
-  const left = reset ? Math.max(0, reset.getTime() - now) : 0
-  const h = Math.floor(left / 3_600_000), m = Math.floor((left % 3_600_000) / 60_000)
   return (
-    <div className="flex items-start gap-4 rounded-md border border-gold/40 bg-gold/5 p-5" role="alert">
-      <Hourglass className="mt-0.5 size-5 shrink-0 text-gold" />
-      <div className="text-sm leading-6 text-steel">
-        <p className="font-royal text-base font-semibold text-gold-bright">Doom grants {DAILY_LIMIT} questions a day.</p>
-        <p className="mt-1 text-steel-dim">
-          You've used today's. They come back
-          {reset ? (
-            <> at <span className="text-steel">{reset.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span> your time
-              {left > 0 && <>, in {h > 0 ? `${h} h ` : ""}{m} min</>}.</>
-          ) : (
-            <> at midnight UTC.</>
-          )}{" "}
-          Answers you've already seen stay on this page.
-        </p>
-      </div>
-    </div>
+    <p role="alert" className="text-[15px] leading-7 text-steel-dim">
+      That's today's {DAILY_LIMIT} questions. More at{" "}
+      {reset ? reset.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + " your time" : "midnight UTC"}.
+    </p>
   )
 }

@@ -9,7 +9,7 @@ export function AnswerText({ text, citations }: { text: string; citations: Citat
   const byN = new Map(citations.map((c) => [c.n, c]))
   const paragraphs = text.trim().split(/\n\s*\n/)
   return (
-    <div className="space-y-4 text-[17px] leading-8 text-steel">
+    <div className="space-y-4 text-base leading-7 text-steel">
       {paragraphs.map((p, i) => (
         <p key={i}>{inline(p, byN)}</p>
       ))}
@@ -41,7 +41,7 @@ function inline(text: string, byN: Map<number, Citation>): ReactNode[] {
 function Cite({ n, c }: { n: number; c?: Citation }) {
   const label = c?.page_title ?? `Source ${n}`
   const cls =
-    "mx-0.5 inline-flex h-5 min-w-5 -translate-y-0.5 items-center justify-center rounded-sm border border-gold/50 bg-gold/10 px-1 align-middle font-mono text-[11px] leading-none text-gold-bright transition-colors hover:bg-gold hover:text-obsidian focus-visible:outline-2 focus-visible:outline-gold"
+    "mx-0.5 inline-grid size-[1.15rem] -translate-y-1.5 place-items-center rounded-full bg-cloak/50 align-baseline text-[10px] leading-none tabular-nums text-cloak-glow transition-colors hover:bg-cloak-glow hover:text-obsidian focus-visible:outline-2 focus-visible:outline-cloak-glow"
   return c?.source_url ? (
     <a href={c.source_url} target="_blank" rel="noreferrer" className={cls} title={label} aria-label={`Source ${n}: ${label}`}>
       {n}

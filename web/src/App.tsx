@@ -1,7 +1,8 @@
 import { InkwellScrollComic } from "@/components/ui/inkwell-scroll-comic"
 import { AskSection } from "@/components/doom/AskSection"
-import { HowItWorks } from "@/components/doom/HowItWorks"
 import { SiteFooter } from "@/components/doom/SiteFooter"
+import { DoomSigil } from "@/components/doom/DoomSigil"
+import { CarriedSigil } from "@/components/doom/CarriedSigil"
 
 // Your images, in web/public/comic/. fx/fy is the point the camera keeps in view.
 const ART = {
@@ -18,16 +19,18 @@ const ART = {
   rise: { src: "/comic/steps-rise.webp", x: 768 / 2400, y: 98 / 1350, w: 882 / 2400, h: 1101 / 1350,
           clip: "polygon(2.7% 0, 96.3% 0, 100% 100%, 0 100%)" },
   front: "/comic/steps-front.webp",
+  hand: "/comic/inset-hand.webp",  // the fist, cropped from panel one
+  boot: "/comic/inset-boot.webp",  // the armoured boot on the golden steps
 }
 
 // Module-level so the array keeps one identity: the comic re-runs its animation effect when `captions` changes.
 const CAPTIONS = [
-  "Chapter I. Twenty years of films, a multiverse of answers, and nowhere to look them up.",
-  "So Doom takes the matter into his own gauntlet.",
-  "Every film, every series, every character page, read in release order.",
-  "This is Doomspedia. Ask it anything about the MCU, and it answers with its sources.",
-  "Step by step: route the question, search the lore, check the order of events.",
-  "Until the answer, with its citations, is all that remains.",
+  "Hear me, you who call yourselves heroes. Doom has watched your triumphs from the ashes of other worlds.",
+  "You struck down a Titan and named it justice. Doom names it theft.",
+  "Every life you saved was paid for by a world you never saw. Doom has seen every one.",
+  "Doom asks no forgiveness of Heaven. He seeks no permission from Hell.",
+  "Once, for a single soul, Doom descended into the Inferno. Hell itself surrendered her. So will you.",
+  "I have come to take the lives you have stolen.",
 ]
 
 export default function App() {
@@ -44,15 +47,17 @@ export default function App() {
           height="100svh"
           name="Doomspedia"
           captions={CAPTIONS}
-          outro="Ask, and the archive answers."
-          outroSub="Doomspedia · the MCU, with sources"
+          outro={"DOOM IS HERE.\nARE YOU READY FOR DOOM?"}
+          outroSub=""
           flood="#0d2a1e"
+          sigil={<DoomSigil />}
           chainScroll
           cta={{ label: "Ask Doomspedia", href: "#ask" }}
           art={ART}
         />
+        <CarriedSigil />
         <AskSection />
-        <HowItWorks />
+        {/* "Under the mask" (HowItWorks) is hidden for now: put <HowItWorks /> back here to show it */}
       </main>
       <SiteFooter />
     </>
