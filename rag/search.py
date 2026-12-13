@@ -18,7 +18,9 @@ PREFETCH_K = 20
 MODEL_THREADS = int(os.environ.get("MODEL_THREADS") or os.cpu_count() or 1)
 
 RERANK_MODEL = "Xenova/ms-marco-MiniLM-L-6-v2"
-RERANK_CANDIDATES = 50
+# 30, not 50: the same retrieval eval (hit@5 93.3%, MRR 0.793 vs 0.787) at about half the rerank time,
+# which is most of a lore answer's latency on Lambda. 20 drops hit@5 to 90.0%.
+RERANK_CANDIDATES = int(os.environ.get("RERANK_CANDIDATES", "30"))
 
 @lru_cache(maxsize=1)
 def rerank_model() -> TextCrossEncoder:

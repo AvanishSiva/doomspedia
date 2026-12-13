@@ -103,7 +103,38 @@ async def too_large(send) -> None:
     await send({"type": "http.response.body", "body": body})
 
 
+class CatchErrors:
+    """Turns an unhandled exception into a plain JSON 500, without re-raising. Re-raised, uvicorn drops the
+    connection after its 500, and the Lambda Web Adapter then fails the *next* request on that instance
+    with "client error (SendRequest)" (seen live on 13 Dec)."""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        started = False
+
+        async def tracked(message):
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+            await send(message)
+
+        try:
+            await self.app(scope, receive, tracked)
+        except Exception:
+            log.exception("unhandled error on %s", scope.get("path"))
+            if not started:
+                body = b'{"detail":"Internal error"}'
+                await send({"type": "http.response.start", "status": 500,
+                            "headers": [(b"content-type", b"application/json"),
+                                        (b"content-length", str(len(body)).encode())]})
+                await send({"type": "http.response.body", "body": body})
+
+
 app.add_middleware(LimitAskBody)
+app.add_middleware(CatchErrors)  # added last, so it's the outermost of ours
 store = make_store()
 #Base Models
 
@@ -215,7 +246,7 @@ def ask(request: AskRequest, http: Request, x_recruiter_token: str | None = Head
             score = hit.score,
             url = hit.payload.get("source_url")
         )
-        for i, hit in enumerate(result["hits"], start=1)
+        for i, hit in enumerate(result.get("hits", []), start=1)  # the off-topic route searches nothing
     ]
 
     citations = [   

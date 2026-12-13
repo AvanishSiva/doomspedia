@@ -244,3 +244,24 @@ def test_client_id_is_normalised():
     assert limits.valid_client_id("3F2A1B4C-0000-4000-8000-000000000001") == "3f2a1b4c-0000-4000-8000-000000000001"
     assert limits.valid_client_id("nope") is None
     assert limits.valid_client_id(None) is None
+
+
+def test_off_topic_answer_through_the_endpoint(client, monkeypatch):
+    # The out_of_scope route skips the search, so the graph's state has no "hits" (this was a 500).
+    def off_topic(question, after=None):
+        return {"answer": "Doomspedia only covers the MCU.", "tool": "out_of_scope", "citations": [],
+                "dont_know": True, "timings": {"route_ms": 1, "generate_ms": 0}}
+    monkeypatch.setattr(api, "graph_ask", off_topic)
+    r = ask(client)
+    assert r.status_code == 200
+    assert r.json()["chunks"] == [] and r.json()["tool"] == "out_of_scope"
+
+
+def test_an_unexpected_error_is_a_clean_500_and_the_next_request_works(client, monkeypatch):
+    def boom(question, after=None):
+        raise RuntimeError("a bug")
+    monkeypatch.setattr(api, "graph_ask", boom)
+    r = ask(client)
+    assert r.status_code == 500 and r.json() == {"detail": "Internal error"}
+    monkeypatch.setattr(api, "graph_ask", stub_graph_ask)
+    assert ask(client).status_code == 200
