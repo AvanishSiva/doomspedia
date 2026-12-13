@@ -582,7 +582,7 @@ export function InkwellScrollComic({
             <div ref={cRef} className="isc-panel" role="img" aria-label={steps.label} style={{ visibility: "hidden", zIndex: 9 }}>
               <div className="isc-frame">
                 <div className="isc-cam">
-                  <img className="isc-img" data-isc-moon="" src={assets + "moon.webp"} alt="" style={{ maxWidth: "none", left: 0, top: 0, display: hasMoon ? undefined : "none" }} />
+                  <img className="isc-img" data-isc-moon="" src={hasMoon ? assets + "moon.webp" : undefined} alt="" style={{ maxWidth: "none", left: 0, top: 0, display: hasMoon ? undefined : "none" }} />
                   <img className="isc-img" data-isc-steps="" src={steps.src} alt="" style={{ maxWidth: "none", left: 0, top: 0 }} />
                   {art?.rise && (
                     <div data-isc-rise-box="" style={{

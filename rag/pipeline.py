@@ -17,13 +17,21 @@ def fetch_hits(tool: str, args: dict, question: str, after: int | None = None) -
             return timeline(**args)
         elif tool == "character_lookup":
             return character_lookup(args["name"], question = question)
+        elif tool == "out_of_scope":
+            return []
         else:
             raise ValueError(f"unknown tool: {tool!r}")
     except Exception as e:
         log.warning("tool %s failed with args %s: %r; falling back to lore_search", tool, args, e)
         return lore_search(question, after=after)
 
-def write_answer(question: str, hits: list) -> dict:
+OUT_OF_SCOPE = ("Doomspedia only answers questions about the Marvel Cinematic Universe: its films, series "
+                "and characters. Try asking about one of those.")
+
+
+def write_answer(question: str, hits: list, out_of_scope: bool = False) -> dict:
+    if out_of_scope:  # dont_know, so it's never cached
+        return {"answer": OUT_OF_SCOPE, "citations": [], "invalid_citations": [], "dont_know": True}
     if not hits:
         return {"answer": DONT_KNOW, "citations": [], "invalid_citations": [], "dont_know": True}
 
@@ -47,7 +55,7 @@ def ask(question: str, after: int | None = None) -> dict:
     retrieve_ms = round((time.perf_counter() - t1) * 1000)
 
     t2 = time.perf_counter()
-    result = write_answer(question, hits)
+    result = write_answer(question, hits, out_of_scope=decision["tool"] == "out_of_scope")
     generate_ms = round((time.perf_counter() - t2) * 1000)
 
     return {

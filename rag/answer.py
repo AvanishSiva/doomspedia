@@ -13,7 +13,7 @@ DONT_KNOW = "I don't know based on the provided sources."
 CITATION = re.compile(r"\[(\d+)\]")
 
 PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
-PROMPT_VERSION = os.environ.get("PROMPT_VERSION", "answers_v1")
+PROMPT_VERSION = os.environ.get("PROMPT_VERSION", "answers_v2")
 DEFAULT_MODE = "rerank_div"
 
 SYSTEM_MESSAGE = "You are a careful assistant that answers only from the sources you are given."

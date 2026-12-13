@@ -10,14 +10,17 @@ from llm import LLM_ERRORS, chat, LLMRefused, LLMUnavailable
 
 #Constants
 log = logging.getLogger("router")
-ROUTER_PROMPT = os.environ.get("ROUTER_PROMPT", "router_v1")
-TOOLS = {"lore_search": lore_search, "timeline": timeline, "character_lookup": character_lookup}
+ROUTER_PROMPT = os.environ.get("ROUTER_PROMPT", "router_v2")
+TOOLS = {"lore_search": lore_search, "timeline": timeline, "character_lookup": character_lookup,
+         "out_of_scope": lambda **_: []}
 TOOLS_ARGS = {
     "lore_search": ["question"],
     "timeline": ["from_title", "to_title", "question"],
     "character_lookup": ["name"],
+    "out_of_scope": [],
 }
-TOOL_TO_ROUTE = {"lore_search": "lore", "timeline": "timeline", "character_lookup": "character"}
+TOOL_TO_ROUTE = {"lore_search": "lore", "timeline": "timeline", "character_lookup": "character",
+                 "out_of_scope": "none"}
 FALLBACK_TOOL = "lore_search"
 SCHEMA = {
     "type": "object",

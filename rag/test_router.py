@@ -52,3 +52,17 @@ def test_valid_timeline_keeps_args():
 def test_valid_character_keeps_name():
     d = parse_decision('{"tool": "character_lookup", "args": {"name": " Thor "}}', QUESTION)
     assert d["args"] == {"name": "Thor"} and d["fallback"] is False
+
+
+def test_out_of_scope_needs_no_args():
+    import json as _json
+    from router import parse_decision
+    d = parse_decision(_json.dumps({"tool": "out_of_scope", "args": {"question": "", "from_title": "", "to_title": "", "name": ""}}), "What is the capital of France?")
+    assert d == {"tool": "out_of_scope", "args": {}, "fallback": False, "reason": ""}
+
+
+def test_out_of_scope_answers_without_a_model_call(monkeypatch):
+    import pipeline
+    monkeypatch.setattr(pipeline, "ask_llm", lambda *a: (_ for _ in ()).throw(AssertionError("no model call")))
+    r = pipeline.write_answer("What is the capital of France?", [], out_of_scope=True)
+    assert r["dont_know"] and "Marvel Cinematic Universe" in r["answer"]

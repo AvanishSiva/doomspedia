@@ -15,17 +15,19 @@ QUERY_PREFIX = "search_query: "
 TOP_K = 5
 PREFETCH_K = 20 
 
+MODEL_THREADS = int(os.environ.get("MODEL_THREADS") or os.cpu_count() or 1)
+
 RERANK_MODEL = "Xenova/ms-marco-MiniLM-L-6-v2"
 RERANK_CANDIDATES = 50
 
 @lru_cache(maxsize=1)
 def rerank_model() -> TextCrossEncoder:
-    return TextCrossEncoder(model_name=RERANK_MODEL)
+    return TextCrossEncoder(model_name=RERANK_MODEL, threads=MODEL_THREADS)
 
 DENSE_MODEL = "nomic-ai/nomic-embed-text-v1.5" 
 @lru_cache(maxsize=1)
 def dense_model() -> TextEmbedding:
-    return TextEmbedding(model_name=DENSE_MODEL, cache_dir=os.environ.get("FASTEMBED_CACHE_PATH"))
+    return TextEmbedding(model_name=DENSE_MODEL, cache_dir=os.environ.get("FASTEMBED_CACHE_PATH"), threads=MODEL_THREADS)
 
 def embed_question_dense(question: str) -> list[float]:
         vector = next(iter(dense_model().embed([QUERY_PREFIX + question]))).tolist()
@@ -76,7 +78,7 @@ def search_dense(question: str, before: int | None = None, limit: int = TOP_K, a
 
 @lru_cache(maxsize=1)
 def bm25_model() -> SparseTextEmbedding:
-    return SparseTextEmbedding(model_name=BM25_MODEL)
+    return SparseTextEmbedding(model_name=BM25_MODEL, threads=MODEL_THREADS)
 
 
 def embed_question_sparse(question: str) -> SparseVector:

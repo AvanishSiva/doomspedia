@@ -10,7 +10,7 @@ from router import ROUTER_PROMPT, TOOL_TO_ROUTE, route
 
 ROOT = Path(__file__).resolve().parent.parent
 GOLDEN = ROOT / "data" / "eval" / "golden_v2.jsonl"
-ROUTES = ["lore", "timeline", "character"]
+ROUTES = ["lore", "timeline", "character", "none"]  # none: out of scope (never a golden route)
 
 # Args the router must produce, beyond picking the right tool.
 NEEDS_QUESTION = {"q015", "q018", "q036"}                      # "what has X done since <title>"

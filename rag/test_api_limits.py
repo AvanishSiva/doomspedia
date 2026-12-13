@@ -167,3 +167,27 @@ def test_ask_logs_one_json_line_without_the_question(client):
     [line] = [json.loads(m) for m in handler.lines]
     assert line["event"] == "ask" and line["cached"] == 0 and line["uncached_ms"] == line["total_ms"]
     assert "Shuri" not in json.dumps(line)
+
+
+def test_oversized_body_is_rejected_before_the_limit_counts_it(client):
+    r = client.post("/ask", content=json.dumps({"question": "Who is Shuri?", "pad": "a" * 20_000}),
+                    headers={"content-type": "application/json"})
+    assert r.status_code == 413
+    assert all(ask(client).status_code == 200 for _ in range(10))  # the big one didn't use a question
+
+
+def test_chunked_oversized_body_is_rejected(client):
+    def chunks():
+        yield b'{"question": "Who is Shuri?", "pad": "'
+        for _ in range(20):
+            yield b"a" * 1000
+        yield b'"}'
+    r = client.post("/ask", content=chunks(), headers={"content-type": "application/json"})
+    assert r.status_code == 413
+
+
+def test_health_shows_no_model_or_error_text(client, monkeypatch):
+    monkeypatch.setattr(api, "get_client", lambda: (_ for _ in ()).throw(RuntimeError("https://secret-cluster.example")))
+    body = client.get("/health").json()
+    assert "secret-cluster" not in json.dumps(body)
+    assert "model" not in json.dumps(body["checks"]["llm"])

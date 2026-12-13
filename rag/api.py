@@ -4,14 +4,14 @@ import json
 from fastapi import FastAPI, Header, HTTPException, Request
 from contextlib import asynccontextmanager
 from pydantic import BaseModel, Field
-import time, httpx, os, asyncio
+import time, httpx, os
 from fastapi.responses import JSONResponse
 from graph import ask as graph_ask
 
 from load import get_client
 from load_v2 import COLLECTION_V2
 
-from llm import LLM_ERRORS, MODEL, OLLAMA_MODEL, PROVIDER, LLMUnavailable, llm_down
+from llm import LLM_ERRORS, OLLAMA_MODEL, PROVIDER, LLMUnavailable, llm_down
 
 from datetime import datetime, timezone
 from limits import DAILY_LIMIT, check_limit, is_recruiter, make_store
@@ -20,7 +20,6 @@ import logging
 import cache
 
 from search import bm25_model, dense_model, rerank_model
-from fastapi.responses import StreamingResponse
 
 log = logging.getLogger("api")
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:%(name)s:%(message)s")
@@ -59,7 +58,52 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Doomespedia API", lifespan=lifespan)
+ON_LAMBDA = bool(os.environ.get("AWS_LAMBDA_FUNCTION_NAME"))
+app = FastAPI(title="Doomspedia API", lifespan=lifespan,
+              **({"docs_url": None, "redoc_url": None, "openapi_url": None} if ON_LAMBDA else {}))
+
+MAX_BODY = 8 * 1024 
+
+
+class LimitAskBody:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["path"] != "/ask":
+            return await self.app(scope, receive, send)
+        length = dict(scope["headers"]).get(b"content-length", b"")
+        if length.isdigit() and int(length) > MAX_BODY:
+            return await too_large(send)
+        body, more = b"", True
+        while more:
+            message = await receive()
+            if message["type"] != "http.request":  # the client went away
+                return
+            body += message.get("body", b"")
+            more = message.get("more_body", False)
+            if len(body) > MAX_BODY:
+                return await too_large(send)
+        sent = False
+
+        async def replay():
+            nonlocal sent
+            if not sent:
+                sent = True
+                return {"type": "http.request", "body": body, "more_body": False}
+            return await receive()
+
+        await self.app(scope, replay, send)
+
+
+async def too_large(send) -> None:
+    body = json.dumps({"detail": f"Request body over {MAX_BODY} bytes"}).encode()
+    await send({"type": "http.response.start", "status": 413,
+                "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
+    await send({"type": "http.response.body", "body": body})
+
+
+app.add_middleware(LimitAskBody)
 store = make_store()
 #Base Models
 
@@ -203,17 +247,6 @@ def ask(request: AskRequest, http: Request, x_recruiter_token: str | None = Head
         )
     ), dont_know=bool(result.get("dont_know")))
 
-@app.get("/stream-test")
-async def stream_test():
-    async def events():
-        for i in range(1, 4):
-            yield f"data: event {i} of 3\n\n"
-            if i < 3:
-                await asyncio.sleep(1)
-    return StreamingResponse(events(), media_type="text/event-stream",
-                             headers={"Cache-Control": "no-cache"})
-
-
 def cache_only(request: AskRequest, start_timer: float) -> AskResponse:
     """Degraded mode: an exact cache match (no LLM call), else the friendly resting message. Always 200."""
     try:
@@ -250,9 +283,10 @@ def health_check(http: Request):
 def check_qdrant() -> dict:
     try:
         info = get_client().get_collection(COLLECTION_V2)
-        return {"ok": True, "collection": COLLECTION_V2, "points": info.points_count}
+        return {"ok": True, "points": info.points_count}
     except Exception as e:
-        return {"ok": False, "error": str(e)}
+        log.warning("health: qdrant check failed: %r", e)  # details go to the logs, not to the public
+        return {"ok": False}
 
 def check_ollama() -> dict:
     url = os.environ.get("OLLAMA_URL", "http://localhost:11434")
@@ -270,11 +304,12 @@ def check_llm() -> dict:
     # Only checks the key is configured; a real call per health check would cost money.
     down = llm_down()
     if down:  # a recent call failed: /ask is serving cache-only until the cooldown ends
-        return {"ok": False, "provider": PROVIDER, "model": MODEL, "error": f"cache-only mode: {down}"}
-    if PROVIDER == "anthropic":
-        ok = bool(os.environ.get("ANTHROPIC_API_KEY"))
-        return {"ok": ok, "provider": PROVIDER, "model": MODEL, **({} if ok else {"error": "ANTHROPIC_API_KEY not set"})}
-    return {"ok": True, "provider": PROVIDER, "model": MODEL}
+        log.warning("health: cache-only mode: %s", down)
+        return {"ok": False, "cache_only": True}
+    if PROVIDER == "anthropic" and not os.environ.get("ANTHROPIC_API_KEY"):
+        log.warning("health: ANTHROPIC_API_KEY not set")
+        return {"ok": False}
+    return {"ok": True}
 
 def limited_response(reset_at) -> JSONResponse:
     seconds = max(int((reset_at - datetime.now(timezone.utc)).total_seconds()), 1)

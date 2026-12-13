@@ -82,7 +82,20 @@ export async function ask(question: string, after: number | null, signal?: Abort
   if (!res.ok) {
     return { kind: "error", message: `The archive couldn't answer that (HTTP ${res.status}). Try again in a minute.` }
   }
-  return { kind: "ok", data: (await res.json()) as AskResponse }
+  // A crashed Lambda can still come back as 200, with the runtime's error JSON instead of an answer.
+  const data = await res.json().catch(() => null)
+  if (!isAskResponse(data)) {
+    return { kind: "error", message: "The archive stumbled on that one. Try again in a moment." }
+  }
+  return { kind: "ok", data }
+}
+
+function isAskResponse(d: unknown): d is AskResponse {
+  const r = d as Partial<AskResponse> | null
+  return (
+    !!r && typeof r.answer === "string" && typeof r.tool === "string" &&
+    Array.isArray(r.citations) && Array.isArray(r.chunks) && typeof r.timings_ms?.total === "number"
+  )
 }
 
 export async function checkHealth(signal?: AbortSignal): Promise<Health> {
@@ -104,6 +117,7 @@ export const TOOL_LABELS: Record<string, { name: string; blurb: string }> = {
   lore_search: { name: "Lore search", blurb: "searched the story sections of every film, series and character page" },
   timeline: { name: "Timeline", blurb: "read the releases in order, from the watch path" },
   character_lookup: { name: "Character file", blurb: "went straight to one character's page" },
+  out_of_scope: { name: "Not about the MCU", blurb: "saw the question isn't about the MCU, so it skipped the search" },
 }
 
 export function toolLabel(tool: string) {

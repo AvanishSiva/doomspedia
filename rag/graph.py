@@ -9,7 +9,7 @@ from router import route, TOOL_TO_ROUTE
 class State(TypedDict, total=False):
     question: str
     after: int | None
-    route: str              # "lore" | "timeline" | "character"
+    route: str              # "lore" | "timeline" | "character" | "none" (not about the MCU)
     tool: str
     args: dict
     fallback: bool
@@ -45,7 +45,7 @@ def tool_node(state: State) -> dict:
 
 def answer_node(state: State) -> dict:
     t0 = time.perf_counter()
-    result = write_answer(state["question"], state["hits"])
+    result = write_answer(state["question"], state.get("hits", []), out_of_scope=state["route"] == "none")
     return {**result, "timings": {"generate_ms": round((time.perf_counter() - t0) * 1000)}}
 
 
@@ -62,7 +62,8 @@ def build_graph() -> CompiledStateGraph:
     g.add_node("answer", answer_node)
 
     g.add_edge(START, "route")
-    g.add_conditional_edges("route", pick_tool, ["lore", "timeline", "character"])
+    g.add_conditional_edges("route", pick_tool, {"lore": "lore", "timeline": "timeline",
+                                                 "character": "character", "none": "answer"})
     for name in ["lore", "timeline", "character"]:
         g.add_edge(name, "answer")
     g.add_edge("answer", END)

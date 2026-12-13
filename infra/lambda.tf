@@ -9,7 +9,7 @@ resource "aws_lambda_function" "app" {
   package_type  = "Image"
   image_uri     = "${aws_ecr_repository.app.repository_url}:${var.image_tag}"
   architectures = ["arm64"]
-  memory_size   = 2048
+  memory_size   = 3008 
   timeout       = 30
 
   reserved_concurrent_executions = var.reserved_concurrency
@@ -20,6 +20,7 @@ resource "aws_lambda_function" "app" {
       LIMITS_TABLE              = aws_dynamodb_table.limits.name
       PARAMS_PREFIX             = local.params_prefix
       AWS_LWA_PASS_THROUGH_PATH = "/health"
+      MODEL_THREADS             = "2" 
     }
   }
 
