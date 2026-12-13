@@ -1,0 +1,171 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+    /* Latveria: obsidian stone, Doom's cloak, gunmetal armour, gauntlet gold, ember */
+    --color-obsidian: #060807;
+    --color-crypt: #0b110e;
+    --color-vault: #101915;
+    --color-vault-2: #15211c;
+    --color-cloak: #1f5a40;
+    --color-cloak-deep: #0d2a1e;
+    --color-cloak-glow: #57c48e;
+    --color-steel: #cdd4d6;
+    --color-steel-dim: #8f9a9c;
+    --color-gunmetal: #26312d;
+    --color-rivet: #3a4842;
+    --color-gold: #c9a24a;
+    --color-gold-bright: #e6c983;
+    --color-ember: #d0613f;
+    --font-royal: "Cinzel", "Iowan Old Style", Georgia, serif;
+    --font-type: "Special Elite", "Courier New", Courier, monospace;
+}
+
+@theme inline {
+    --font-heading: var(--font-royal);
+    --font-sans: 'Geist Variable', sans-serif;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    color-scheme: dark;
+    --background: #060807;
+    --foreground: #cdd4d6;
+    --card: #101915;
+    --card-foreground: #cdd4d6;
+    --popover: #101915;
+    --popover-foreground: #cdd4d6;
+    --primary: #c9a24a;
+    --primary-foreground: #0b0d0c;
+    --secondary: #15211c;
+    --secondary-foreground: #cdd4d6;
+    --muted: #15211c;
+    --muted-foreground: #8f9a9c;
+    --accent: #1f5a40;
+    --accent-foreground: #e9efe9;
+    --destructive: #d0613f;
+    --border: #26312d;
+    --input: #26312d;
+    --ring: #c9a24a;
+    --chart-1: #57c48e;
+    --chart-2: #c9a24a;
+    --chart-3: #8f9a9c;
+    --chart-4: #1f5a40;
+    --chart-5: #d0613f;
+    --radius: 0.375rem;
+    --sidebar: #0b110e;
+    --sidebar-foreground: #cdd4d6;
+    --sidebar-primary: #c9a24a;
+    --sidebar-primary-foreground: #0b0d0c;
+    --sidebar-accent: #15211c;
+    --sidebar-accent-foreground: #cdd4d6;
+    --sidebar-border: #26312d;
+    --sidebar-ring: #c9a24a;
+}
+
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground antialiased;
+    }
+  ::selection { background: #1f5a40; color: #f2f5f2; }
+  html {
+    @apply font-sans;
+    }
+}
+
+/* ---------- Latverian details ---------- */
+@layer components {
+  /* a brushed-steel plate with rivets in its corners */
+  .plate {
+    position: relative;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.025), rgba(255,255,255,0) 40%),
+      var(--color-vault);
+    border: 1px solid var(--color-gunmetal);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 24px 60px -30px rgba(0,0,0,0.8);
+  }
+  .plate::before, .plate::after {
+    content: ""; position: absolute; top: 10px; width: 5px; height: 5px; border-radius: 999px;
+    background: radial-gradient(circle at 35% 35%, #6d7b76, #2a3431 70%);
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.5);
+  }
+  .plate::before { left: 10px; }
+  .plate::after { right: 10px; }
+
+  /* the gold rule under section titles */
+  .gilt-rule {
+    height: 1px; border: 0;
+    background: linear-gradient(90deg, transparent, var(--color-gold) 20%, var(--color-gold-bright) 50%, var(--color-gold) 80%, transparent);
+  }
+
+  .label-type { font-family: var(--font-type); letter-spacing: 0.06em; }
+
+  /* the stone room: an emerald glow from above and a faint grain */
+  .throne-room {
+    background:
+      linear-gradient(180deg, #0d2a1e 0, rgba(13,42,30,0) 360px),
+      radial-gradient(1200px 520px at 50% -120px, rgba(31,90,64,0.38), transparent 70%),
+      radial-gradient(800px 400px at 85% 110%, rgba(201,162,74,0.06), transparent 70%),
+      var(--color-obsidian);
+  }
+  .grain::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.35;
+    background-image: radial-gradient(rgba(255,255,255,0.035) 1px, transparent 1px);
+    background-size: 3px 3px;
+  }
+}
+
+@keyframes forge-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+.forge-pulse { animation: forge-pulse 1.4s ease-in-out infinite; }
+@keyframes forge-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.forge-sweep { animation: forge-sweep 1.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .forge-pulse, .forge-sweep { animation: none; }
+  html { scroll-behavior: auto !important; }
+}
+html { scroll-behavior: smooth; }
