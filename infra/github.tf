@@ -14,8 +14,7 @@ resource "aws_iam_role" "github" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "repo:AvanishSiva/doomspedia:ref:refs/heads/master"
-        }
+        "token.actions.githubusercontent.com:sub" = "repo:AvanishSiva@74535459/doomspedia@1473745564:ref:refs/heads/master" }
       }
     }]
   })
