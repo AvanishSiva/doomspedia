@@ -1,5 +1,6 @@
 import { ExternalLink } from "lucide-react"
 import { SigilMark } from "./SigilMark"
+import { pixelConfigured, resetConsent } from "@/lib/meta"
 
 export function SiteFooter() {
   return (
@@ -17,6 +18,11 @@ export function SiteFooter() {
           <a href="https://github.com/AvanishSiva/doomspedia" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-steel hover:text-gold-bright">
             Source on GitHub <ExternalLink className="size-3" />
           </a>
+          {pixelConfigured && (
+            <button type="button" onClick={resetConsent} className="text-steel hover:text-gold-bright">
+              Cookie settings
+            </button>
+          )}
         </nav>
       </div>
       <div className="mx-auto mt-10 max-w-5xl border-t border-gunmetal pt-6 text-xs leading-6 text-steel-dim/80">

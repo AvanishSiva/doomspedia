@@ -36,3 +36,12 @@ variable "cors_origins" {
     error_message = "cors_origins must list real origins, not \"*\"."
   }
 }
+
+variable "meta_pixel_id" {
+  default = ""
+}
+
+variable "meta_test_event_code" {
+  default = ""
+}
+

@@ -14,7 +14,8 @@ from load_v2 import COLLECTION_V2
 from llm import LLM_ERRORS, OLLAMA_MODEL, PROVIDER, LLMUnavailable, llm_down
 
 from datetime import datetime, timezone
-from limits import DAILY_LIMIT, IP_DAILY_LIMIT, check_limit, is_recruiter, make_store
+from limits import DAILY_LIMIT, IP_DAILY_LIMIT, check_limit, is_recruiter, make_store, valid_client_id
+import meta_capi
 
 import logging
 import cache
@@ -138,8 +139,13 @@ app.add_middleware(CatchErrors)  # added last, so it's the outermost of ours
 store = make_store()
 #Base Models
 
+class MetaFields(BaseModel):
+    event_id: str = Field(max_length=64)
+    fbp: str | None = Field(default=None, max_length=100)
+    fbc: str | None = Field(default=None, max_length=300)
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=500)
+    meta: MetaFields | None = None
     after: int | None = Field(
         default = None,
         ge = 1,
@@ -189,6 +195,26 @@ RESTING_MESSAGE = ("Doomspedia's AI is resting right now, so I can only repeat a
 def ask(request: AskRequest, http: Request, x_recruiter_token: str | None = Header(default = None),
         x_skip_cache: str | None = Header(default = None),
         x_client_id: str | None = Header(default = None)) -> AskResponse:
+
+    sent = track_search(request, http, x_client_id)              
+    try:                                                         
+        return answer_question(request, http, x_recruiter_token, x_skip_cache, x_client_id)
+    finally:                                                     
+        meta_capi.wait(sent)
+
+def track_search(request: AskRequest, http: Request, client_id: str | None):
+    if request.meta is None:                                     
+        return None       
+    try:                                       
+        event = meta_capi.build_event("Search", request.meta.event_id, ip=client_ip(http), user_agent=http.headers.get("user-agent", ""), fbp=request.meta.fbp, fbc=request.meta.fbc, client_id=valid_client_id(client_id))
+    except Exception:
+        log.warning("capi: event not built")
+        return None
+    return meta_capi.send_async(event)                           
+
+
+def answer_question(request: AskRequest, http: Request, x_recruiter_token: str | None,
+                    x_skip_cache: str | None, x_client_id: str | None):
 
     try:
         limit = check_limit(store, ip=client_ip(http), token=x_recruiter_token, client_id=x_client_id)

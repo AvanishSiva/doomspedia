@@ -1,6 +1,6 @@
 locals {
   params_prefix = "/${var.name}/"
-  secret_names  = ["ANTHROPIC_API_KEY", "RECRUITER_TOKEN", "QDRANT_URL", "QDRANT_API_KEY"]
+  secret_names  = ["ANTHROPIC_API_KEY", "RECRUITER_TOKEN", "QDRANT_URL", "QDRANT_API_KEY", "META_CAPI_TOKEN"]
 }
 
 resource "aws_ssm_parameter" "secret" {
