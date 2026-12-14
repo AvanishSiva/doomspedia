@@ -1,4 +1,5 @@
 /** The Doomspedia API: POST /ask and GET /health, as rag/api.py defines them. */
+import { trackSearch } from "./meta"
 
 export type Citation = { n: number; page_title: string | null; source_url: string | null }
 export type Chunk = {
@@ -37,7 +38,7 @@ const CLIENT_STORAGE = "doomspedia-client-id"
  * A random ID for this browser, so the daily limit is counted per browser rather than per network
  * (people on one Wi-Fi share an IP). It identifies nothing about the person and is only sent to the API.
  */
-function clientId(): string | null {
+export function clientId(): string | null {
   try {
     let id = localStorage.getItem(CLIENT_STORAGE)
     if (!id) {
@@ -80,13 +81,14 @@ export async function ask(question: string, after: number | null, signal?: Abort
   if (key) headers["X-Recruiter-Token"] = key
   const id = clientId()
   if (id) headers["X-Client-Id"] = id
+  const meta = trackSearch()
 
   let res: Response
   try {
     res = await fetch(`${API_URL}/ask`, {
       method: "POST",
       headers,
-      body: JSON.stringify({ question, after }),
+      body: JSON.stringify(meta ? { question, after, meta } : { question, after }), 
       signal,
     })
   } catch (e) {

@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import api  # noqa: E402
 import cache  # noqa: E402
 import limits  # noqa: E402
+import meta_capi  # noqa: E402
 
 TOKEN = "test-recruiter-token"
 
@@ -265,3 +266,28 @@ def test_an_unexpected_error_is_a_clean_500_and_the_next_request_works(client, m
     assert r.status_code == 500 and r.json() == {"detail": "Internal error"}
     monkeypatch.setattr(api, "graph_ask", stub_graph_ask)
     assert ask(client).status_code == 200
+
+
+# Meta CAPI: a consented ask (body has `meta`) sends one Search event; no `meta` sends nothing.
+EVENT_ID = "3f2b8c1e-9a4d-4e7b-8c2a-1d5e6f7a8b9c"
+
+
+def test_consented_ask_sends_one_search_event(client, monkeypatch):
+    monkeypatch.setenv("META_PIXEL_ID", "123")
+    monkeypatch.setenv("META_CAPI_TOKEN", "t")
+    sent = []
+    monkeypatch.setattr(meta_capi, "_send", sent.append)
+    r = client.post("/ask", json={"question": "Who is Shuri?", "meta": {"event_id": EVENT_ID}},
+                    headers={"X-Client-Id": "6F1C2D3E-4A5B-4C6D-8E7F-901234567890"})
+    assert r.status_code == 200
+    assert [e["event_id"] for e in sent] == [EVENT_ID]
+    assert "Shuri" not in str(sent)  # the question never goes to Meta
+
+
+def test_ask_without_meta_sends_nothing(client, monkeypatch):
+    monkeypatch.setenv("META_PIXEL_ID", "123")
+    monkeypatch.setenv("META_CAPI_TOKEN", "t")
+    sent = []
+    monkeypatch.setattr(meta_capi, "_send", sent.append)
+    assert client.post("/ask", json={"question": "Who is Shuri?"}).status_code == 200
+    assert sent == []

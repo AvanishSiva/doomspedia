@@ -21,6 +21,8 @@ resource "aws_lambda_function" "app" {
       PARAMS_PREFIX             = local.params_prefix
       AWS_LWA_PASS_THROUGH_PATH = "/health"
       MODEL_THREADS             = "2"
+      META_PIXEL_ID             = var.meta_pixel_id
+      META_TEST_EVENT_CODE      = var.meta_test_event_code
     }
   }
 

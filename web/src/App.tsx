@@ -3,6 +3,8 @@ import { AskSection } from "@/components/doom/AskSection"
 import { SiteFooter } from "@/components/doom/SiteFooter"
 import { DoomSigil } from "@/components/doom/DoomSigil"
 import { CarriedSigil } from "@/components/doom/CarriedSigil"
+import { ConsentBanner } from "./components/doom/ConsentBanner"
+
 
 // Your images, in web/public/comic/. fx/fy is the point the camera keeps in view.
 const ART = {
@@ -60,6 +62,7 @@ export default function App() {
         {/* "Under the mask" (HowItWorks) is hidden for now: put <HowItWorks /> back here to show it */}
       </main>
       <SiteFooter />
+      <ConsentBanner />
     </>
   )
 }
